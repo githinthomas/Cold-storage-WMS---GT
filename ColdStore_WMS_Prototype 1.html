@@ -1,0 +1,489 @@
+﻿<!DOCTYPE html>
+<html lang="en"><head><meta name="ms-sp-authoring-source" content="agent"><style data-sp-site-theme>:root{--colorBrandBackground:#0078d4;--colorBrandBackgroundHover:#106ebe;--colorBrandBackground2:#eff6fc;--colorBrandForeground1:#0078d4;--colorNeutralForeground1:#323130;--colorNeutralForeground2:#605e5c;--colorNeutralForegroundOnBrand:#ffffff;--colorNeutralBackground1:#ffffff;--colorNeutralBackground2:#faf9f8;--colorNeutralStroke1:#d2d0ce;--fontFamily:'Segoe UI', 'Segoe UI Web (West European)', -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', sans-serif;}</style><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ColdStore WMS – Prototype (Global Cold Store BRD)</title>
+<style>
+:root{--bg:#f3f6f9;--pn:#fff;--tx:#1b2733;--mu:#64748b;--bd:#dbe2ea;--pr:#0b6ea8;--pr2:#e6f2fa;--ok:#16a34a;--wa:#f59e0b;--er:#dc2626;--fz:#2563eb;--ch:#0891b2}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--tx)}
+header{background:#0a3d62;color:#fff;padding:10px 18px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header h1{font-size:18px;margin:0}header .sp{flex:1}header select{padding:4px;width:auto}header label{display:inline;color:#cbd5e1}
+.wrap{display:flex;min-height:calc(100vh - 50px)}
+nav{width:210px;background:#fff;border-right:1px solid var(--bd);padding:8px 0;flex-shrink:0}
+nav .g{font-size:11px;text-transform:uppercase;color:var(--mu);padding:10px 16px 4px;letter-spacing:.5px}
+nav a{display:block;padding:7px 16px;color:var(--tx);text-decoration:none;cursor:pointer;border-left:3px solid transparent}
+nav a:hover{background:var(--pr2)}nav a.on{background:var(--pr2);border-left-color:var(--pr);font-weight:600}
+main{flex:1;padding:18px;min-width:0}
+h2{margin:0 0 4px;font-size:20px}.sub{color:var(--mu);margin:0 0 14px;font-size:12.5px}
+.card{background:var(--pn);border:1px solid var(--bd);border-radius:8px;padding:14px;margin-bottom:14px}
+.card h3{margin:0 0 10px;font-size:15px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:#fff;border:1px solid var(--bd);border-radius:8px;padding:12px}.kpi b{font-size:24px;display:block}.kpi span{color:var(--mu);font-size:12px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:6px 8px;border-bottom:1px solid var(--bd);text-align:left;vertical-align:top}
+th{background:#f8fafc;font-weight:600;position:sticky;top:0}.tw{overflow:auto;max-height:460px}
+tr.click{cursor:pointer}tr.click:hover{background:var(--pr2)}
+.fg{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px 12px}
+label{font-size:12px;color:var(--mu);display:block}label.req::after{content:" *";color:var(--er)}
+input,select,textarea{width:100%;padding:6px 7px;border:1px solid var(--bd);border-radius:5px;font:inherit;background:#fff}
+button{background:var(--pr);color:#fff;border:0;border-radius:5px;padding:7px 12px;cursor:pointer;font:inherit;margin:2px 4px 2px 0}
+button.s{background:#fff;color:var(--pr);border:1px solid var(--pr)}button.d{background:var(--er)}button.g{background:var(--ok)}button.sm{padding:3px 8px;font-size:12px}
+button:disabled{opacity:.45;cursor:not-allowed}
+.b{display:inline-block;padding:1px 7px;border-radius:10px;font-size:11.5px;font-weight:600;background:#e2e8f0}
+.b.ok{background:#dcfce7;color:#166534}.b.wa{background:#fef3c7;color:#92400e}.b.er{background:#fee2e2;color:#991b1b}.b.in{background:#dbeafe;color:#1e40af}.b.cy{background:#cffafe;color:#155e75}
+.row{display:flex;gap:14px;flex-wrap:wrap}.row>*{flex:1;min-width:300px}
+.rdt{max-width:380px;background:#1f2937;color:#e5e7eb;border-radius:14px;padding:14px;border:6px solid #111}
+.rdt label{color:#9ca3af}.rdt input,.rdt select{background:#111827;color:#fff;border-color:#374151}.rdt .scr{background:#0f172a;border-radius:6px;padding:10px;min-height:120px;font-size:13px}
+.msg{padding:8px 10px;border-radius:6px;margin:8px 0;font-size:13px}.msg.ok{background:#dcfce7;color:#166534}.msg.er{background:#fee2e2;color:#991b1b}.msg.wa{background:#fef3c7;color:#92400e}
+#toast{position:fixed;right:18px;bottom:18px;display:flex;flex-direction:column;gap:6px;z-index:99}
+#toast div{background:#0f172a;color:#fff;padding:9px 14px;border-radius:6px;box-shadow:0 4px 12px #0003;max-width:380px}
+#toast div.er{background:var(--er)}#toast div.ok{background:var(--ok)}
+.modal{position:fixed;inset:0;background:#0007;display:none;align-items:center;justify-content:center;z-index:50}
+.modal .box{background:#fff;border-radius:8px;max-width:900px;width:94%;max-height:90vh;overflow:auto;padding:16px}
+.grid-loc{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:4px}
+.cell{border:1px solid var(--bd);border-radius:4px;padding:4px;font-size:11px;background:#f8fafc}.cell.occ{background:#dbeafe}.cell.blk{background:#fee2e2}
+.dw{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}.dw .t{border-radius:8px;padding:10px;color:#fff}
+.t.G{background:var(--ok)}.t.O{background:var(--wa)}.t.R{background:var(--er)}
+.muted{color:var(--mu)}.right{text-align:right}
+@media print{header,nav,button,#toast{display:none!important}main{padding:0}.card{border:0}}
+</style></head><body>
+<header><h1>❄ ColdStore WMS</h1><span style="opacity:.75;font-size:12px">Prototype based on Global Cold Storage BRD</span><span class="sp"></span>
+<label style="color:#cbd5e1">Site</label><select id="site"><option>Rotterdam Cold Store</option><option>Denmark Cold Store</option></select>
+<label style="color:#cbd5e1">Role</label><select id="role"><option>Admin</option><option>Supervisor</option><option>Operator</option><option>Customs</option></select>
+<button class="s sm" id="resetBtn">Reset demo data</button></header>
+<div class="wrap"><nav id="nav"></nav><main id="main"></main></div>
+<div id="toast"></div><div class="modal" id="modal"><div class="box" id="mbox"></div></div>
+<script>
+/* ================= DATA & PERSISTENCE ================= */
+const KEY='coldstore_wms_v1';let D;
+const now=()=>new Date().toISOString();
+const fmt=t=>t?new Date(t).toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'';
+const fd=t=>t?String(t).slice(0,10):'';
+const mins=t=>t?Math.round((Date.now()-new Date(t))/60000):0;
+const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)};
+const today=()=>new Date().toISOString().slice(0,10);
+const $=s=>document.querySelector(s);const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function save(){try{window.localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}
+function role(){return $('#role').value}
+function seq(k,p,pad=6){D.seq[k]=(D.seq[k]||0)+1;return p+String(D.seq[k]).padStart(pad,'0')}
+function log(lpn,action,detail){D.hist.push({ts:now(),lpn,action,detail,user:role()})}
+function toast(m,c=''){const d=document.createElement('div');d.className=c;d.textContent=m;$('#toast').appendChild(d);setTimeout(()=>d.remove(),4200)}
+function modal(h){$('#mbox').innerHTML=h+'<div style="margin-top:12px"><button class="s" onclick="closeM()">Close</button></div>';$('#modal').style.display='flex'}
+function closeM(){$('#modal').style.display='none'}
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeM()});
+
+function seed(){
+ D={seq:{},hist:[],failed:[],counts:[],adj:[],vasReg:[],
+ classes:{Frozen:{tmin:-25,tmax:-18,dwellIn:30,dwellOut:30,warn:10},Chilled:{tmin:0,tmax:7,dwellIn:45,dwellOut:45,warn:10},Pharma:{tmin:2,tmax:8,dwellIn:20,dwellOut:20,warn:5}},
+ cfg:{overTol:2,bayMax:4200,quarantineHrs:24},
+ qcodes:['DAMAGE','WET CARTON','CRUSHED','TEMP DEVIATION','LABEL MISSING'],
+ reasons:['Attribute correction','Customer request','Cycle count variance','Damage','Quality release','Expiry correction'],
+ items:[
+ {sku:'ARL-1001',cust:'Oakridge Foods',desc:'Butter 250g x 40',cls:'Chilled',ean:'5701234000011',uom:'CT',std:80,psize:'EURO',ptype:'CHEP',gw:10.4,pw:860,ph:1.6,abc:'A',prop:'Non organic',shelf:60,hs:'0405',active:true},
+ {sku:'ARL-1002',cust:'Oakridge Foods',desc:'Organic Cheese 400g x 12',cls:'Chilled',ean:'5701234000028',uom:'CT',std:96,psize:'EURO',ptype:'CHEP',gw:5.2,pw:520,ph:1.5,abc:'B',prop:'Organic',shelf:90,hs:'0406',active:true},
+ {sku:'VIS-2001',cust:'Bluewater Seafood',desc:'Frozen Cod Fillet 10kg',cls:'Frozen',ean:'5709876000013',uom:'CT',std:60,psize:'ISO',ptype:'Heat treated',gw:10.5,pw:650,ph:1.8,abc:'A',prop:'Allergen',shelf:540,hs:'0304',active:true},
+ {sku:'MEA-3001',cust:'Bluewater Seafood',desc:'Frozen Beef Cuts 20kg',cls:'Frozen',ean:'5709876000020',uom:'CT',std:48,psize:'EURO',ptype:'CHEP',gw:20.6,pw:1010,ph:1.4,abc:'C',prop:'Non organic',shelf:365,hs:'0202',active:true},
+ {sku:'PHA-4001',cust:'Northstar Health',desc:'Vaccine Kit (2-8°C)',cls:'Pharma',ean:'8712345000017',uom:'CT',std:40,psize:'EURO',ptype:'CHEP',gw:3.1,pw:150,ph:1.2,abc:'B',prop:'Non organic',shelf:720,hs:'3002',active:true}],
+ locs:[],asns:[],lpns:[],orders:[],loads:[],waves:[],tasks:[]};
+ const mk=(id,zone,o)=>D.locs.push(Object.assign({id,zone,organic:false,maxH:2.0,maxW:1200,cap:1,bay:'',blocked:false,type:'Storage'},o));
+ [['FRZ','Frozen'],['CHL','Chilled'],['PHA','Pharma']].forEach(([p,z])=>{const aisles=p==='PHA'?['A']:['A','B'];
+  aisles.forEach(a=>{for(let b=1;b<=3;b++)for(let l=1;l<=2;l++)for(let pos=1;pos<=4;pos++){
+   const bay=`${p}-${a}${b}-L${l}`;mk(`${bay}-${pos}`,z,{bay,maxH:l===1?2.0:1.6,organic:p==='CHL'&&a==='B'})}})});
+ ['STG-IN-01','STG-IN-02'].forEach(i=>mk(i,'Staging-IN',{cap:999,type:'Staging',maxH:9,maxW:99999}));
+ ['STG-OUT-01','STG-OUT-02'].forEach(i=>mk(i,'Staging-OUT',{cap:999,type:'Staging',maxH:9,maxW:99999}));
+ ['DOCK-01','DOCK-02','DOCK-03','DOCK-04'].forEach(i=>mk(i,'Dock',{cap:999,type:'Dock',maxH:9,maxW:99999}));
+ mk('DMG-01','Damage',{cap:999,type:'Damage',maxH:9,maxW:99999});mk('PD-01','P&D',{cap:999,type:'P&D',maxH:9,maxW:99999});
+ // demo stock
+ const put=(sku,qty,loc,lot,exp,extra={})=>{const it=D.items.find(i=>i.sku===sku);const id=seq('lpn','LPN',7);
+  D.lpns.push(Object.assign({id,sku,cust:it.cust,qty,lot,exp,prod:addDays(exp,-it.shelf),loc,status:'Available',insp:'',quality:'',temp:null,weight:+(qty*it.gw+25).toFixed(1),height:it.ph,customs:'Non-Bonded',mrn:'',damage:'',asn:'OPENING',created:addDays(today(),-Math.floor(Math.random()*40))+'T08:00:00.000Z',staged:null,order:''},extra));log(id,'CREATED','Opening stock at '+loc)};
+ put('ARL-1001',80,'CHL-A1-L1-1','L2401',addDays(today(),20));put('ARL-1001',80,'CHL-A1-L1-2','L2402',addDays(today(),35));
+ put('ARL-1001',44,'CHL-A1-L2-1','L2399',addDays(today(),5));put('ARL-1002',96,'CHL-B1-L1-1','OC77',addDays(today(),70));
+ put('VIS-2001',60,'FRZ-A1-L1-1','C551',addDays(today(),300));put('VIS-2001',60,'FRZ-A1-L1-2','C552',addDays(today(),320));
+ put('MEA-3001',48,'FRZ-B2-L1-1','B901',addDays(today(),200),{customs:'Bonded',mrn:'24NL0001234567890A'});put('PHA-4001',40,'PHA-A1-L1-1','V100',addDays(today(),600));
+ put('ARL-1001',10,'CHL-A2-L1-3','L2390',addDays(today(),-2));
+ D.asns.push({no:'ASN000101',cust:'Oakridge Foods',equip:'MSKU1234567',etype:'Reefer 40ft',seal:'SL8899',eta:today(),carrier:'Maersk',origin:'Aarhus',cat:'Chilled',priority:'Normal',level:'Item',dock:'',status:'Created',approval:true,checklist:null,unloaded:null,vas:'Temperature check',created:now(),
+  lines:[{ln:1,po:'PO-7781',sku:'ARL-1001',qty:160,uom:'CT',lot:'L2410',exp:addDays(today(),45),prod:today(),coo:'DK',customs:'Non-Bonded',mrn:'',vas:'',recv:0,dmg:0,sup:'Arla DK'},
+         {ln:2,po:'PO-7781',sku:'ARL-1002',qty:96,uom:'CT',lot:'OC80',exp:addDays(today(),88),prod:today(),coo:'DK',customs:'Non-Bonded',mrn:'',vas:'',recv:0,dmg:0,sup:'Arla DK'}]});
+ D.asns.push({no:'ASN000102',cust:'Bluewater Seafood',equip:'MRKU7654321',etype:'Reefer 40ft',seal:'SL1200',eta:today(),carrier:'Maersk',origin:'Ålesund',cat:'Frozen',priority:'Urgent',level:'Item',dock:'',status:'Created',approval:false,checklist:null,unloaded:null,vas:'Veterinary inspection',created:now(),
+  lines:[{ln:1,po:'PO-5501',sku:'VIS-2001',qty:120,uom:'CT',lot:'C600',exp:addDays(today(),360),prod:today(),coo:'NO',customs:'Bonded',mrn:'',vas:'',recv:0,dmg:0,sup:'NS Fisk'}]});
+ D.seq.asn=102;
+ D.orders.push({no:'SO000501',cust:'Oakridge Foods',ref:'ALBERT-HEIJN-99',type:'Sales order',delivery:addDays(today(),1),shipto:'AH DC Zaandam',carrier:'DFDS',priority:'Normal',status:'Open',load:'',seq:1,lines:[{ln:1,sku:'ARL-1001',qty:120,lot:'',alloc:0,picked:0}]});
+ D.orders.push({no:'SO000502',cust:'Bluewater Seafood',ref:'METRO-4411',type:'Sales order',delivery:addDays(today(),2),shipto:'Metro Amsterdam',carrier:'DFDS',priority:'Normal',status:'Open',load:'',seq:1,lines:[{ln:1,sku:'VIS-2001',qty:60,lot:'',alloc:0,picked:0}]});
+ D.seq.so=502;save();
+}
+function load(){try{D=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(!D||!D.items)seed()}
+load();
+const item=s=>D.items.find(i=>i.sku===s);const loc=i=>D.locs.find(l=>l.id===i);const lpn=i=>D.lpns.find(l=>l.id===i);
+const asn=n=>D.asns.find(a=>a.no===n);const ord=n=>D.orders.find(o=>o.no===n);const ld=n=>D.loads.find(o=>o.id===n);
+const badge=(t,c)=>`<span class="b ${c||''}">${esc(t)}</span>`;
+const stB=s=>badge(s,{Available:'ok',Closed:'ok',Shipped:'ok',Released:'ok',Done:'ok',Allocated:'in',Receiving:'wa',Docked:'cy',Hold:'wa',Rejected:'er',Open:'in',Planned:'in',Picked:'cy',Loading:'wa',Unloaded:'cy',Created:'',Quarantine:'wa',Blocked:'er',Waved:'in'}[s]);
+
+/* ================= NAV ================= */
+const PAGES=[['Overview',[['dash','Dashboard'],['dwell','Dwell-time dashboard']]],
+['Master data',[['items','Item / SKU master'],['locs','Locations']]],
+['Inbound',[['asn','ASN management'],['checklist','Docking checklist (RDT)'],['recv','Receiving (RDT)'],['putaway','Put-away (RDT)']]],
+['Outbound',[['orders','Shipment orders'],['loadplan','Load planning'],['waves','Waves & allocation'],['pick','Picking (RDT)'],['loading','Loading (RDT)']]],
+['Inventory',[['inv','Inventory'],['move','Internal move (RDT)'],['cc','Cycle count']]],
+['Reporting',[['reports','Reports'],['vas','VAS registration'],['settings','Settings & user rights']]]];
+let cur='dash';
+function nav(){ $('#nav').innerHTML=PAGES.map(([g,ps])=>`<div class="g">${g}</div>`+ps.map(([k,t])=>`<a data-k="${k}" class="${k===cur?'on':''}">${t}</a>`).join('')).join('');
+ document.querySelectorAll('#nav a').forEach(a=>a.onclick=()=>go(a.dataset.k))}
+function go(k){cur=k;nav();timedRelease();(V[k]||V.dash)();save()}
+$('#role').onchange=()=>go(cur);$('#resetBtn').onclick=()=>{if(confirm('Reset all demo data?')){seed();go('dash');toast('Demo data reset','ok')}};
+function H(title,sub,body){$('#main').innerHTML=`<h2>${title}</h2><p class="sub">${sub}</p>${body}`}
+function tbl(cols,rows,click){return `<div class="tw"><table><thead><tr>${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.join(''):`<tr><td colspan="${cols.length}" class="muted">No records</td></tr>`}</tbody></table></div>`}
+function csv(name,cols,data){const s=[cols.join(',')].concat(data.map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(','))).join('\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([s],{type:'text/csv'}));a.download=name+'_'+today()+'.csv';a.click()}
+const V={};
+
+/* timed quarantine release (BRD 7.1) */
+function timedRelease(){D.lpns.forEach(l=>{if(l.insp==='Quarantine'&&l.qUntil&&new Date(l.qUntil)<=new Date()){l.insp='';log(l.id,'TIMED RELEASE','Quarantine auto-released');}})}
+
+/* ================= DASHBOARD ================= */
+V.dash=()=>{const inv=D.lpns.filter(l=>l.status!=='Shipped');const exp=inv.filter(l=>l.exp&&l.exp<=addDays(today(),14));
+ const occ=D.locs.filter(l=>l.type==='Storage');const used=occ.filter(l=>D.lpns.some(p=>p.loc===l.id&&p.status!=='Shipped'));
+ const openT=D.tasks.filter(t=>t.status==='Open');
+ H('Operations dashboard',`${$('#site').value} · real-time overview`,`<div class="kpis">
+ <div class="kpi"><b>${D.asns.filter(a=>a.status!=='Closed').length}</b><span>Open ASNs</span></div>
+ <div class="kpi"><b>${inv.length}</b><span>LPNs on hand</span></div>
+ <div class="kpi"><b>${used.length}/${occ.length}</b><span>Storage locations occupied (${Math.round(used.length/occ.length*100)}%)</span></div>
+ <div class="kpi"><b>${D.orders.filter(o=>o.status!=='Shipped').length}</b><span>Open shipment orders</span></div>
+ <div class="kpi"><b>${openT.length}</b><span>Open RDT tasks</span></div>
+ <div class="kpi"><b style="color:var(--er)">${exp.length}</b><span>LPNs expired / expiring ≤14d</span></div>
+ <div class="kpi"><b style="color:var(--wa)">${inv.filter(l=>['Hold','Quarantine','Rejected'].includes(l.insp)).length}</b><span>LPNs on hold / quarantine</span></div>
+ <div class="kpi"><b>${inv.filter(l=>l.customs==='Bonded').length}</b><span>Bonded LPNs</span></div></div>
+ <div class="row"><div class="card"><h3>Open tasks</h3>${tbl(['Task','Type','LPN','From','To','Qty'],openT.map(t=>`<tr><td>${t.id}</td><td>${t.type}</td><td>${t.lpn}</td><td>${t.from||''}</td><td>${t.to||''}</td><td>${t.qty||''}</td></tr>`))}</div>
+ <div class="card"><h3>Stock by temperature class</h3>${tbl(['Class','LPNs','Cartons'],Object.keys(D.classes).map(c=>{const x=inv.filter(l=>item(l.sku)?.cls===c);return `<tr><td>${c}</td><td>${x.length}</td><td>${x.reduce((s,l)=>s+l.qty,0)}</td></tr>`}))}
+ <h3 style="margin-top:14px">Recent activity</h3>${tbl(['Time','LPN','Action','Detail'],D.hist.slice(-8).reverse().map(h=>`<tr><td>${fmt(h.ts)}</td><td>${h.lpn}</td><td>${h.action}</td><td>${esc(h.detail)}</td></tr>`))}</div></div>`)};
+
+/* ================= DWELL TIME ================= */
+function dwellColor(m,cls,dir){const c=D.classes[cls]||D.classes.Chilled;const lim=dir==='in'?c.dwellIn:c.dwellOut;return m>lim?'R':m>lim-c.warn?'O':'G'}
+V.dwell=()=>{const inA=D.asns.filter(a=>a.unloaded&&D.lpns.some(l=>l.asn===a.no&&loc(l.loc)?.zone==='Staging-IN'));
+ const outL=D.loads.filter(l=>l.status!=='Shipped'&&D.lpns.some(p=>p.load===l.id&&loc(p.loc)?.zone==='Staging-OUT'));
+ const tile=(t,cls,m,c,lp,ref,kind)=>`<div class="t ${c}" style="cursor:pointer" onclick="dwellDrill('${kind}','${ref}')"><b>${t}</b><br>${cls} · ${lp} LPN(s) in staging<br><span style="font-size:20px;font-weight:700">${m} min</span></div>`;
+ H('Dwell-time live dashboard','Time handling units remain in inbound / outbound staging. Green = within limit, Orange = within tolerance of limit, Red = exceeded (limits configurable per item class in Settings). Click a tile to drill down to LPN level.',
+ `<div class="card"><h3>Inbound (per ASN – since unloading)</h3><div class="dw">${inA.map(a=>{const m=mins(a.unloaded);return tile(a.no,a.cat,m,dwellColor(m,a.cat,'in'),D.lpns.filter(l=>l.asn===a.no&&loc(l.loc)?.zone==='Staging-IN').length,a.no,'in')}).join('')||'<span class="muted">No inbound stock in staging</span>'}</div></div>
+ <div class="card"><h3>Outbound (per Load – since staged)</h3><div class="dw">${outL.map(l=>{const ps=D.lpns.filter(p=>p.load===l.id&&loc(p.loc)?.zone==='Staging-OUT');const m=Math.max(...ps.map(p=>mins(p.staged)));const cls=item(ps[0].sku).cls;return tile(l.id,cls,m,dwellColor(m,cls,'out'),ps.length,l.id,'out')}).join('')||'<span class="muted">No outbound stock in staging</span>'}</div></div>`)};
+function dwellDrill(k,ref){const ps=D.lpns.filter(p=>k==='in'?(p.asn===ref&&loc(p.loc)?.zone==='Staging-IN'):(p.load===ref&&loc(p.loc)?.zone==='Staging-OUT'));
+ modal(`<h3>${ref} – LPN drill-down</h3>`+tbl(['LPN','SKU','Qty','Location','Minutes in staging','Open task'],ps.map(p=>{const t=D.tasks.find(t=>t.lpn===p.id&&t.status==='Open');return `<tr><td>${p.id}</td><td>${p.sku}</td><td>${p.qty}</td><td>${p.loc}</td><td>${mins(k==='in'?asn(ref).unloaded:p.staged)}</td><td>${t?t.type+' → '+(t.to||''):'-'}</td></tr>`})))}
+
+/* ================= ITEMS ================= */
+const IF=[['sku','SKU ID',1],['cust','Customer (GLN)',1],['desc','Description',1],['cls','Item class',1,['Frozen','Chilled','Pharma']],['ean','EAN code',1],['uom','UOM',1,['CT','EA','KG','PAL']],['std','Std qty / pallet',1],['psize','Pallet size',0,['','EURO','ISO','BLOCK']],['ptype','Pallet type',0,['','CHEP','Heat treated','Wooden','Plastic']],['gw','Gross weight / UOM (kg)',1],['pw','Pallet weight (kg)',1],['ph','Pallet height (m)',1],['abc','ABC class',0,['','A','B','C']],['prop','Product property',1,['Non organic','Organic','Dangerous','Allergen']],['shelf','Shelf life (days)',0],['hs','HS code',0]];
+function validateItem(o){const miss=IF.filter(f=>f[2]&&(o[f[0]]===''||o[f[0]]==null)).map(f=>f[1]);
+ if(!/^\d{8,14}$/.test(String(o.ean||'')))miss.push('EAN must be 8–14 digits');['std','gw','pw','ph'].forEach(k=>{if(o[k]!==''&&!(+o[k]>0))miss.push(k+' must be > 0')});return miss}
+V.items=()=>{H('Item / SKU master data','Mandatory fields enforced (BRD 5.1). Updates to items already in stock require admin validation; deactivation blocked while stock or transactions exist.',
+ `<div class="card"><h3>Add / update item</h3><form id="itF"><div class="fg">${IF.map(([k,l,r,o])=>`<div><label class="${r?'req':''}">${l}</label>${o?`<select name="${k}">${o.map(x=>`<option>${x}</option>`).join('')}</select>`:`<input name="${k}">`}</div>`).join('')}</div>
+ <div style="margin-top:10px"><button>Save item</button><button type="button" class="s" onclick="document.getElementById('itF').reset()">Clear</button></div></form></div>
+ <div class="card"><h3>Bulk upload (CSV / Excel-saved-as-CSV)</h3><p class="muted">Columns: ${IF.map(f=>f[0]).join(', ')}</p><input type="file" id="itUp" accept=".csv" style="max-width:340px"> <button class="s" onclick="tmplItems()">Download template</button>
+ <h3 style="margin-top:12px">Failed item uploads (${D.failed.length})</h3>${tbl(['Time','SKU','Errors','Notification'],D.failed.slice().reverse().map(f=>`<tr><td>${fmt(f.ts)}</td><td>${esc(f.sku)}</td><td>${esc(f.err)}</td><td>${badge('Email sent to admin','wa')}</td></tr>`))}</div>
+ <div class="card"><h3>Items (${D.items.length})</h3>${tbl(['SKU','Customer','Description','Class','EAN','UOM','Std/pal','Pal. ht','Property','Shelf','Status',''],D.items.map(i=>`<tr><td>${i.sku}</td><td>${esc(i.cust)}</td><td>${esc(i.desc)}</td><td>${i.cls}</td><td>${i.ean}</td><td>${i.uom}</td><td>${i.std}</td><td>${i.ph}</td><td>${i.prop}</td><td>${i.shelf||''}</td><td>${i.active?badge('Active','ok'):badge('Inactive','er')}</td>
+ <td><button class="sm s" onclick="editItem('${i.sku}')">Edit</button><button class="sm d" onclick="deact('${i.sku}')">${i.active?'Deactivate':'Activate'}</button></td></tr>`))}</div>`);
+ $('#itF').onsubmit=e=>{e.preventDefault();const o=Object.fromEntries(new FormData(e.target));saveItem(o,true)};
+ $('#itUp').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const lines=r.result.trim().split(/\r?\n/);const hd=lines.shift().split(/[,;]/).map(s=>s.trim().replace(/"/g,''));let ok=0,bad=0;
+  lines.forEach(L=>{const v=L.split(/[,;]/).map(s=>s.trim().replace(/"/g,''));const o={};hd.forEach((h,i)=>o[h]=v[i]??'');saveItem(o,false)?ok++:bad++});toast(`Upload: ${ok} saved, ${bad} failed`,bad?'er':'ok');V.items()};r.readAsText(f)}}
+function saveItem(o,ui){const err=validateItem(o);if(err.length){D.failed.push({ts:now(),sku:o.sku||'(blank)',err:err.join('; ')});if(ui)toast('Rejected: '+err.join('; '),'er');save();if(ui)V.items();return false}
+ ['std','gw','pw','ph','shelf'].forEach(k=>o[k]=o[k]===''?'':+o[k]);const ex=item(o.sku);
+ if(ex){const inStock=D.lpns.some(l=>l.sku===o.sku&&l.status!=='Shipped');
+  if(inStock&&role()!=='Admin'){if(ui)toast('Item exists in stock – update requires Admin validation','er');return false}
+  if(inStock&&ui&&!confirm('Item is in stock. Admin: confirm update of properties?'))return false;Object.assign(ex,o)}else D.items.push(Object.assign({active:true},o));
+ save();if(ui){toast('Item saved','ok');V.items()}return true}
+function editItem(s){const i=item(s);const f=$('#itF');IF.forEach(([k])=>f[k].value=i[k]??'');window.scrollTo(0,0)}
+function deact(s){const i=item(s);if(i.active){if(D.lpns.some(l=>l.sku===s&&l.status!=='Shipped')||D.orders.some(o=>o.status!=='Shipped'&&o.lines.some(x=>x.sku===s))||D.asns.some(a=>a.status!=='Closed'&&a.lines.some(x=>x.sku===s)))return toast('Cannot deactivate: item in stock or in an open transaction','er')}i.active=!i.active;save();V.items()}
+function tmplItems(){csv('item_master_template',IF.map(f=>f[0]),[['NEW-001','Customer X','Sample item','Chilled','5700000000001','CT','80','EURO','CHEP','10','850','1.6','B','Non organic','30','0406']])}
+
+/* ================= LOCATIONS ================= */
+V.locs=()=>{const ls=D.locs;H('Locations','Location properties (zone/temperature, organic, max height, max weight). Admin can change properties (BRD 7.4).',
+ `<div class="card"><h3>Storage map</h3>${['Frozen','Chilled','Pharma'].map(z=>`<h4 style="margin:8px 0 4px">${z}</h4><div class="grid-loc">${ls.filter(l=>l.zone===z).map(l=>{const p=D.lpns.filter(x=>x.loc===l.id&&x.status!=='Shipped');return `<div class="cell ${l.blocked?'blk':p.length?'occ':''}" title="${l.organic?'Organic zone':''}"><b>${l.id}</b>${l.organic?' 🌿':''}<br>${p.map(x=>x.sku).join(',')||'empty'}</div>`}).join('')}</div>`).join('')}</div>
+ <div class="card"><h3>Location list</h3>${tbl(['Location','Zone','Type','Bay','Organic','Max H (m)','Max W (kg)','Blocked','Occupied',''],ls.map(l=>`<tr><td>${l.id}</td><td>${l.zone}</td><td>${l.type}</td><td>${l.bay}</td><td>${l.organic?'Yes':'No'}</td><td>${l.maxH}</td><td>${l.maxW}</td><td>${l.blocked?badge('Blocked','er'):''}</td><td>${D.lpns.filter(x=>x.loc===l.id&&x.status!=='Shipped').length}</td><td>${l.type==='Storage'?`<button class="sm s" onclick="editLoc('${l.id}')">Edit</button>${role()==='Admin'?`<button class="sm ${l.blocked?'g':'d'}" onclick="toggleLocBlock('${l.id}',${!l.blocked})">${l.blocked?'Unblock':'Block'}</button>`:''}`:''}</td></tr>`))}</div>`)};
+function editLoc(id){if(role()!=='Admin')return toast('Only Admin can change location properties','er');const l=loc(id);
+ modal(`<h3>Edit ${id}</h3><div class="fg"><div><label>Zone</label><select id="lz">${['Frozen','Chilled','Pharma'].map(z=>`<option ${z===l.zone?'selected':''}>${z}</option>`).join('')}</select></div><div><label>Organic</label><select id="lo"><option value="0">No</option><option value="1" ${l.organic?'selected':''}>Yes</option></select></div><div><label>Max height (m)</label><input id="lh" type="number" step="0.1" value="${l.maxH}"></div><div><label>Max weight (kg)</label><input id="lw" type="number" value="${l.maxW}"></div><div><label>Blocked</label><select id="lb"><option value="0">No</option><option value="1" ${l.blocked?'selected':''}>Yes</option></select></div></div><button onclick="saveLoc('${id}')">Save</button>`)}
+function saveLoc(id){const l=loc(id);l.zone=$('#lz').value;l.organic=$('#lo').value==='1';l.maxH=+$('#lh').value||l.maxH;l.maxW=+$('#lw').value||l.maxW;l.blocked=$('#lb').value==='1';closeM();toast('Location updated','ok');V.locs()}
+function toggleLocBlock(id,blocked){if(role()!=='Admin')return toast('Only Admin can block or unblock locations','er');const l=loc(id);if(!l||l.type!=='Storage')return toast('Storage location not found','er');l.blocked=!!blocked;save();toast(id+(l.blocked?' blocked':' unblocked'),'ok');V.locs()}
+
+/* ================= ASN ================= */
+V.asn=()=>{H('ASN management','Create/view ASNs (item, case or pallet level), MRN & unloading approval for bonded goods, dock assignment, receiving list, label printing and ASN closure.',
+ `<div class="card"><h3>Search</h3><div class="fg"><div><label>ASN / Equipment / PO</label><input id="aq"></div><div><label>Customer</label><select id="ac"><option value="">All</option>${[...new Set(D.items.map(i=>i.cust))].map(c=>`<option>${c}</option>`).join('')}</select></div><div><label>Category</label><select id="acat"><option value="">All</option><option>Frozen</option><option>Chilled</option><option>Pharma</option></select></div><div><label>Status</label><select id="ast"><option value="">All</option>${['Created','Docked','Receiving','Unloaded','Closed'].map(s=>`<option>${s}</option>`).join('')}</select></div></div>
+ <button class="g" onclick="newAsn()" style="margin-top:10px">+ New ASN</button><button class="s" onclick="csv('asn_upload_template',['asn','customer','equipment','category','line','po','sku','qty','uom','lot','expiry','customs'],[['','Oakridge Foods','MSKU0000001','Chilled','1','PO-1','ARL-1001','80','CT','L1','2027-01-31','Non-Bonded']])">ASN upload template</button></div>
+ <div class="card"><div id="alist"></div></div>`);
+ const f=()=>{const q=$('#aq').value.toLowerCase(),c=$('#ac').value,ca=$('#acat').value,st=$('#ast').value;
+  $('#alist').innerHTML=tbl(['ASN','Customer','Equipment','Category','ETA','Dock','Bonded approval','Expected','Received','Status'],D.asns.filter(a=>(!q||(a.no+a.equip+a.lines.map(l=>l.po).join()).toLowerCase().includes(q))&&(!c||a.cust===c)&&(!ca||a.cat===ca)&&(!st||a.status===st)).map(a=>{const e=a.lines.reduce((s,l)=>s+ +l.qty,0),r=a.lines.reduce((s,l)=>s+l.recv,0);const b=a.lines.some(l=>l.customs==='Bonded');
+  return `<tr class="click" onclick="asnDetail('${a.no}')"><td><b>${a.no}</b>${a.priority==='Urgent'?' '+badge('URGENT','er'):''}</td><td>${esc(a.cust)}</td><td>${esc(a.equip)}</td><td>${a.cat}</td><td>${a.eta}</td><td>${a.dock||'-'}</td><td>${b?(a.approval?badge('Approved','ok'):badge('Pending MRN','er')):'n/a'}</td><td>${e}</td><td>${r}</td><td>${stB(a.status)}</td></tr>`}))};
+ ['aq','ac','acat','ast'].forEach(i=>$('#'+i).oninput=f);f()};
+function newAsn(){const custs=[...new Set(D.items.map(i=>i.cust))];
+ modal(`<h3>New ASN</h3><div class="fg"><div><label class="req">Customer</label><select id="nc">${custs.map(c=>`<option>${c}</option>`).join('')}</select></div><div><label>Equipment no.</label><input id="ne"></div><div><label>Seal no.</label><input id="ns"></div><div><label>ETA</label><input id="neta" type="date" value="${today()}"></div><div><label>Carrier</label><input id="ncar"></div><div><label>Category</label><select id="ncat"><option>Chilled</option><option>Frozen</option><option>Pharma</option></select></div><div><label>Priority</label><select id="npr"><option>Normal</option><option>Urgent</option></select></div><div><label>ASN level</label><select id="nlv"><option>Item</option><option>Pallet</option><option>Case</option></select></div><div><label>VAS / services</label><input id="nvas" placeholder="Blast freezing, repalletizing…"></div></div>
+ <h4>Lines</h4><table id="nl"><thead><tr><th>PO*</th><th>SKU*</th><th>Qty*</th><th>Lot</th><th>Expiry</th><th>Customs</th><th>Supplier</th></tr></thead><tbody></tbody></table><button class="s sm" onclick="addNL()">+ line</button><br><button onclick="saveAsn()">Create ASN</button>`);$('#nc').onchange=refreshNL;addNL()}
+function addNL(){const c=$('#nc').value;const items=D.items.filter(i=>i.active&&i.cust===c);$('#nl tbody').insertAdjacentHTML('beforeend',`<tr><td><input></td><td><select>${items.map(i=>`<option>${i.sku}</option>`).join('')}</select></td><td><input type="number" min="1"></td><td><input></td><td><input type="date"></td><td><select><option>Non-Bonded</option><option>Bonded</option></select></td><td><input></td></tr>`)}
+function refreshNL(){const c=$('#nc').value;document.querySelectorAll('#nl tbody tr').forEach(r=>{const s=r.cells[1].querySelector('select');const prev=s.value;const items=D.items.filter(i=>i.active&&i.cust===c);s.innerHTML=items.map(i=>`<option>${i.sku}</option>`).join('');if(items.some(i=>i.sku===prev))s.value=prev})}
+function saveAsn(){const lines=[];let err='';[...$('#nl tbody').rows].forEach((r,i)=>{const v=[...r.querySelectorAll('input,select')].map(x=>x.value);if(!v[0]&&!v[2])return;if(!v[0]||!(+v[2]>0))err='PO and qty>0 mandatory on each line';
+ if(!item(v[1])||item(v[1]).cust!==$('#nc').value)err=`SKU ${v[1]} does not belong to customer`;lines.push({ln:i+1,po:v[0],sku:v[1],qty:+v[2],uom:item(v[1]).uom,lot:v[3],exp:v[4],prod:'',coo:'',customs:v[5],mrn:'',vas:'',recv:0,dmg:0,sup:v[6]})});
+ if(!lines.length)err='At least one line required';if(err)return toast(err,'er');
+ const no=seq('asn','ASN');D.asns.push({no,cust:$('#nc').value,equip:$('#ne').value,etype:'',seal:$('#ns').value,eta:$('#neta').value,carrier:$('#ncar').value,origin:'',cat:$('#ncat').value,priority:$('#npr').value,level:$('#nlv').value,dock:'',status:'Created',approval:!lines.some(l=>l.customs==='Bonded'),checklist:null,unloaded:null,vas:$('#nvas').value,created:now(),lines});
+ closeM();toast(no+' created','ok');V.asn()}
+function asnDetail(no){const a=asn(no);const bonded=a.lines.some(l=>l.customs==='Bonded');const locked=a.status!=='Created';
+ const docks=D.locs.filter(l=>l.type==='Dock');
+ modal(`<h3>${a.no} – ${esc(a.cust)} ${stB(a.status)}</h3>
+ <div class="fg"><div><label>Equipment</label><b>${esc(a.equip)}</b></div><div><label>Seal</label><b>${esc(a.seal)}</b></div><div><label>Category</label><b>${a.cat}</b></div><div><label>ASN level</label><b>${a.level}</b></div><div><label>ETA</label><b>${a.eta}</b></div><div><label>Carrier</label><b>${esc(a.carrier)}</b></div><div><label>VAS</label><b>${esc(a.vas)||'-'}</b></div><div><label>Unloaded</label><b>${fmt(a.unloaded)||'-'}</b></div>
+ <div><label>Dock</label><select id="adk" ${a.status==='Closed'?'disabled':''}><option value="">-</option>${docks.map(d=>`<option ${a.dock===d.id?'selected':''}>${d.id}</option>`).join('')}</select></div></div>
+ ${bonded?`<div class="msg ${a.approval?'ok':'er'}">Bonded goods – unloading approval: <b>${a.approval?'APPROVED':'NOT AVAILABLE – receiving blocked'}</b></div>`:''}
+ <h4>Lines (expected vs real-time received)</h4>${tbl(['Ln','PO','SKU','Expected','Received','Damaged','Lot','Expiry','Customs','MRN (18 chars)','VAS'],a.lines.map(l=>`<tr><td>${l.ln}</td><td>${l.po}</td><td>${l.sku}</td><td>${l.qty}</td><td><b>${l.recv}</b></td><td>${l.dmg||0}</td><td>${l.lot}</td><td>${l.exp}</td><td>${l.customs}</td><td>${l.customs==='Bonded'?`<input class="mrn" data-ln="${l.ln}" value="${l.mrn}" maxlength="18" style="width:170px" ${a.status==='Closed'?'disabled':''}>`:'-'}</td><td><input class="lvas" data-ln="${l.ln}" value="${esc(l.vas)}" style="width:120px"></td></tr>`))}
+ ${a.checklist?`<div class="msg ok">Checklist: equipment temp ${a.checklist.temp}°C · seal ${a.checklist.sealOk?'validated':'MISMATCH'} · ${a.checklist.answers.filter(x=>x).length}/${a.checklist.answers.length} OK · signed by ${esc(a.checklist.sign)}</div>`:''}
+ <div style="margin-top:10px"><button onclick="saveAsnHdr('${no}')">Save dock / MRN / VAS</button>${bonded&&role()!=='Operator'?`<button class="s" onclick="bulkMrn('${no}')">Apply MRN to all bonded lines</button><button class="${a.approval?'d':'g'}" onclick="toggleAppr('${no}')">${a.approval?'Revoke':'Grant'} unloading approval</button>`:''}
+ <button class="s" onclick="recvList('${no}')">Print receiving list</button><button class="s" onclick="labels('${no}')">Print LPN labels</button>
+ ${a.status==='Receiving'||a.status==='Docked'?`<button class="s" onclick="unloadDone('${no}')">Unloading complete</button>`:''}
+ ${a.status!=='Closed'&&a.lines.some(l=>l.recv>0)?`<button class="g" onclick="closeAsn('${no}')">Close ASN</button>`:''}${a.status==='Closed'?`<button class="s" onclick="receiptConf('${no}')">Receipt confirmation</button>`:''}</div>
+ ${locked?'<p class="muted">Receiving started – header/line contents are locked (only dock, MRN and VAS remain editable).</p>':''}`)}
+function saveAsnHdr(no){const a=asn(no);a.dock=$('#adk').value;let bad='';document.querySelectorAll('.mrn').forEach(i=>{const v=i.value.trim().toUpperCase();if(v&&!/^[A-Z0-9]{18}$/.test(v))bad='MRN must be 18 alphanumeric characters';else if(role()==='Operator'&&v!==a.lines.find(l=>l.ln==i.dataset.ln).mrn)bad='Operators cannot change customs data';else a.lines.find(l=>l.ln==i.dataset.ln).mrn=v});
+ document.querySelectorAll('.lvas').forEach(i=>a.lines.find(l=>l.ln==i.dataset.ln).vas=i.value);if(bad)return toast(bad,'er');if(a.dock&&a.status==='Created')a.status='Docked';save();toast('Saved','ok');asnDetail(no)}
+function bulkMrn(no){const m=prompt('MRN (18 alphanumeric) for all bonded lines:');if(!m)return;if(!/^[A-Z0-9]{18}$/i.test(m))return toast('Invalid MRN','er');asn(no).lines.filter(l=>l.customs==='Bonded').forEach(l=>l.mrn=m.toUpperCase());save();asnDetail(no)}
+function toggleAppr(no){const a=asn(no);if(!a.approval&&a.lines.some(l=>l.customs==='Bonded'&&!l.mrn))return toast('All bonded lines need an MRN before approval','er');a.approval=!a.approval;save();asnDetail(no)}
+function unloadDone(no){const a=asn(no);a.unloaded=a.unloaded||now();a.status='Unloaded';save();toast('Unloading complete registered '+fmt(a.unloaded),'ok');asnDetail(no)}
+function recvList(no){const a=asn(no);const w=window.open('','_blank');w.document.write(`<html><body style="font-family:Arial;padding:20px"><h2>Receiving list ${a.no}</h2><p><b>Customer:</b> ${a.cust} · <b>Equipment:</b> ${a.equip} · <b>Category:</b> ${a.cat} · <b>Dock:</b> ${a.dock||'-'} · <b>Printed:</b> ${new Date().toLocaleString()}</p><p><b>VAS / instructions:</b> ${a.vas||'-'} · <b>Temperature checks:</b> ${D.classes[a.cat].tmin} to ${D.classes[a.cat].tmax} °C</p><table border="1" cellpadding="5" style="border-collapse:collapse;width:100%"><tr><th>Ln</th><th>PO</th><th>SKU</th><th>Description</th><th>Qty</th><th>Exp. pallets (TI-HI)</th><th>Lot</th><th>Expiry</th><th>Customs</th><th>Remarks</th></tr>${a.lines.map(l=>`<tr><td>${l.ln}</td><td>${l.po}</td><td>${l.sku}</td><td>${item(l.sku).desc}</td><td>${l.qty}</td><td>${Math.ceil(l.qty/item(l.sku).std)}</td><td>${l.lot}</td><td>${l.exp}</td><td>${l.customs}</td><td style="width:150px"></td></tr>`).join('')}</table><script>print()<\/script></body></html>`)}
+function labels(no){const a=asn(no);const w=window.open('','_blank');let h='';a.lines.forEach(l=>{const n=Math.ceil(l.qty/item(l.sku).std);for(let i=0;i<n;i++)h+=`<div style="border:2px solid #000;width:360px;padding:10px;margin:8px;display:inline-block"><b>${a.cust}</b><br>SKU ${l.sku} – ${item(l.sku).desc}<br>Qty ${Math.min(item(l.sku).std,l.qty-i*item(l.sku).std)} · Lot ${l.lot} · BB ${l.exp}<br>ASN ${a.no} / Ln ${l.ln}<div style="font-family:monospace;font-size:22px;letter-spacing:3px;margin-top:6px">||| ${a.no}-${l.ln}-${i+1} |||</div></div>`});w.document.write(`<html><body style="font-family:Arial">${h}<script>print()<\/script></body></html>`)}
+function closeAsn(no){const a=asn(no);const dev=a.lines.filter(l=>l.recv!==l.qty);
+ if(D.lpns.some(l=>l.asn===no&&!l.weight))return toast('Mandatory weight missing on some LPNs','er');
+ if(dev.length&&!confirm('Deviations:\n'+dev.map(l=>`Line ${l.ln} ${l.sku}: expected ${l.qty}, received ${l.recv} (${l.recv-l.qty>0?'+':''}${l.recv-l.qty})`).join('\n')+'\n\nClose ASN anyway?'))return;
+ a.status='Closed';a.closed=now();save();toast(no+' closed – receipt confirmation generated','ok');receiptConf(no)}
+function receiptConf(no){const a=asn(no);const ps=D.lpns.filter(l=>l.asn===no);modal(`<h3>Receipt confirmation ${no}</h3><p>Customer ${esc(a.cust)} · Equipment ${esc(a.equip)} · Closed ${fmt(a.closed)}</p>`+tbl(['Ln','PO','SKU','Expected','Received','Damaged','Diff','LPNs','Weight (kg)'],a.lines.map(l=>{const x=ps.filter(p=>p.ln===l.ln);return `<tr><td>${l.ln}</td><td>${l.po}</td><td>${l.sku}</td><td>${l.qty}</td><td>${l.recv}</td><td>${l.dmg||0}</td><td>${l.recv-l.qty}</td><td>${x.map(p=>p.id).join(', ')}</td><td>${x.reduce((s,p)=>s+(+p.weight||0),0).toFixed(1)}</td></tr>`}))+`<button class="s" onclick="csv('receipt_${no}',['ASN','Line','PO','SKU','Expected','Received','Damaged'],asn('${no}').lines.map(l=>['${no}',l.ln,l.po,l.sku,l.qty,l.recv,l.dmg||0]))">Export receipt file</button>`)}
+
+/* ================= CHECKLIST (RDT) ================= */
+const QS=['Equipment clean and free of odours?','Reefer unit running at set point?','Seal intact?','No pest / contamination visible?','Load secured and no visible damage?','Truck wheels chocked / dock lock engaged?'];
+V.checklist=()=>{H('Docking checklist (RDT)','RDT flow per BRD: scan ASN/equipment → summary → equipment temperature → seal validation → safety & food-safety questions → signature.',
+ `<div class="rdt"><div class="scr" id="ck"></div></div>`);ckStep(1)};
+let CK={};function ckStep(s,no){const el=$('#ck');
+ if(s===1){CK={};el.innerHTML=`<b>INBOUND › Checklist</b><br><br><label>Scan / enter ASN or equipment</label><input id="cki" autofocus><button onclick="ckFind()">Enter</button><div id="ckm"></div>`;}
+ if(s===2){const a=asn(CK.no);el.innerHTML=`<b>${a.no}</b><br>Customer: ${esc(a.cust)}<br>Container: ${esc(a.equip)}<br>Category: ${a.cat}<br>Dock: ${a.dock||'-'}<br><br><label>Equipment temperature setting (°C)</label><input id="ckt" type="number" step="0.1"><label>Scan seal number</label><input id="cks"><button onclick="ckS3()">Next</button><div id="ckm"></div>`}
+ if(s===3){el.innerHTML=QS.map((q,i)=>`<div style="margin:6px 0">${q}<br><label style="display:inline"><input type="radio" name="q${i}" value="1" style="width:auto"> Yes</label> <label style="display:inline"><input type="radio" name="q${i}" value="0" style="width:auto"> No</label></div>`).join('')+`<label>Photo / remark (optional)</label><input id="ckr"><button onclick="ckS4()">Next</button><div id="ckm"></div>`}
+ if(s===4){el.innerHTML=`<b>Summary</b><br>Temp ${CK.temp}°C · Seal ${CK.sealOk?'✔ validated':'✖ mismatch'}<br>${CK.answers.filter(x=>x).length}/${QS.length} answered Yes<br><br><label>Driver name (signature)</label><input id="ckd"><label>Receiving employee (signature)</label><input id="cke"><button class="g" onclick="ckDone()">Confirm & save</button><div id="ckm"></div>`}}
+function ckFind(){const v=$('#cki').value.trim().toUpperCase();const a=D.asns.find(a=>a.no===v||a.equip.toUpperCase()===v);if(!a||a.status==='Closed')return $('#ckm').innerHTML='<div class="msg er">ASN/equipment not found or closed</div>';CK.no=a.no;ckStep(2)}
+function ckS3(){const t=$('#ckt').value;if(t==='')return $('#ckm').innerHTML='<div class="msg er">Temperature required</div>';CK.temp=+t;CK.sealOk=$('#cks').value.trim().toUpperCase()===String(asn(CK.no).seal).toUpperCase();
+ const c=D.classes[asn(CK.no).cat];if(CK.temp<c.tmin||CK.temp>c.tmax)toast(`Warning: equipment set point ${CK.temp}°C outside ${c.tmin}…${c.tmax}°C`,'er');if(!CK.sealOk)toast('Seal number does not match ASN','er');ckStep(3)}
+function ckS4(){const ans=QS.map((q,i)=>document.querySelector(`input[name=q${i}]:checked`));if(ans.some(a=>!a))return $('#ckm').innerHTML='<div class="msg er">Answer all questions</div>';CK.answers=ans.map(a=>a.value==='1');CK.remark=$('#ckr').value;ckStep(4)}
+function ckDone(){if(!$('#ckd').value||!$('#cke').value)return $('#ckm').innerHTML='<div class="msg er">Both signatures required</div>';const a=asn(CK.no);a.checklist={...CK,sign:$('#ckd').value+' / '+$('#cke').value,ts:now()};if(a.status==='Created')a.status='Docked';save();toast('Checklist saved on '+a.no,'ok');ckStep(1)}
+
+/* ================= RECEIVING (RDT) ================= */
+V.recv=()=>{const open=D.asns.filter(a=>a.status!=='Closed');
+ H('Receiving (RDT)','Receive per ASN line onto an LPN. Validations: bonded unloading approval, temperature range per item class, over-receipt tolerance, mandatory weight. Chilled/Phyto items get inspection HOLD by default.',
+ `<div class="row"><div><div class="rdt"><div class="scr"><b>INBOUND › Receive</b><br><br>
+ <label>ASN</label><select id="ra">${open.map(a=>`<option>${a.no}</option>`).join('')}</select>
+ <label>ASN line</label><select id="rl"></select><div id="rinfo" class="muted" style="margin:6px 0"></div>
+ <label>LPN / SSCC (blank = generate)</label><input id="rlpn">
+ <label>Qty (cartons)</label><input id="rq" type="number">
+ <label>Lot</label><input id="rlot"><label>Expiry date</label><input id="rexp" type="date">
+ <label>Measured product temp (°C)</label><input id="rt" type="number" step="0.1">
+ <label>Gross weight (kg) – scale / manual</label><input id="rw" type="number" step="0.1">
+ <label>Pallet height (m)</label><input id="rh" type="number" step="0.01">
+ <label>Quality / damage code</label><select id="rd"><option value="">OK</option>${D.qcodes.map(q=>`<option>${q}</option>`).join('')}</select>
+ <label>Photo remark</label><input id="rr">
+ <button class="g" onclick="doRecv()">Receive LPN</button><div id="rm"></div></div></div></div>
+ <div class="card"><h3>Received LPNs (staging)</h3><div id="rlist"></div></div></div>`);
+ const fill=()=>{const a=asn($('#ra').value);if(!a){$('#rl').innerHTML='';return}$('#rl').innerHTML=a.lines.map(l=>`<option value="${l.ln}">${l.ln} · ${l.sku} · ${l.recv}/${l.qty}</option>`).join('');info()};
+ const info=()=>{const a=asn($('#ra').value);if(!a)return;const l=a.lines.find(x=>x.ln==$('#rl').value);const it=item(l.sku);const c=D.classes[it.cls];
+  $('#rinfo').innerHTML=`${it.desc}<br>${it.cls} · range ${c.tmin}…${c.tmax}°C · std ${it.std}/pallet · ${l.customs}${l.customs==='Bonded'?' MRN '+(l.mrn||'—'):''}`;
+  $('#rq').value=Math.min(it.std,Math.max(l.qty-l.recv,0))||'';$('#rlot').value=l.lot;$('#rexp').value=l.exp;$('#rh').value=it.ph;$('#rw').value=(($('#rq').value||0)*it.gw+25).toFixed(1);
+  $('#rlist').innerHTML=tbl(['LPN','SKU','Qty','Temp','Wt','Insp.','Loc'],D.lpns.filter(p=>p.asn===a.no).map(p=>`<tr><td>${p.id}</td><td>${p.sku}</td><td>${p.qty}</td><td>${p.temp??''}</td><td>${p.weight}</td><td>${p.insp?stB(p.insp):''}${p.damage?' '+badge(p.damage,'er'):''}</td><td>${p.loc}</td></tr>`))};
+ $('#ra').onchange=fill;$('#rl').onchange=info;fill()};
+function doRecv(){const m=t=>{$('#rm').innerHTML=t};const a=asn($('#ra').value);if(!a)return m('<div class="msg er">No open ASN</div>');const l=a.lines.find(x=>x.ln==$('#rl').value);const it=item(l.sku);const c=D.classes[it.cls];
+ if(l.customs==='Bonded'&&(!a.approval||!l.mrn))return m('<div class="msg er">BLOCKED: bonded goods – unloading approval / MRN not available</div>');
+ const q=+$('#rq').value;if(!(q>0))return m('<div class="msg er">Qty must be > 0</div>');
+ const tol=D.cfg.overTol/100;if(l.recv+q>l.qty*(1+tol))return m(`<div class="msg er">Over-receipt beyond ${D.cfg.overTol}% tolerance (expected ${l.qty}, already ${l.recv})</div>`);
+ const t=$('#rt').value;if(t==='')return m('<div class="msg er">Temperature capture is mandatory</div>');
+ if(+t<c.tmin||+t>c.tmax){if(!confirm(`Temperature ${t}°C is OUTSIDE ${c.tmin}…${c.tmax}°C.\nReceive on HOLD (temp deviation)?`))return m('<div class="msg er">Receipt cancelled – temperature out of range</div>')}
+ const w=+$('#rw').value;if(!(w>0))return m('<div class="msg er">Gross weight mandatory</div>');
+ let id=$('#rlpn').value.trim().toUpperCase();if(id&&lpn(id))return m('<div class="msg er">LPN already exists</div>');if(!id)id=seq('lpn','LPN',7);
+ const dmg=$('#rd').value;const tdev=+t<c.tmin||+t>c.tmax;const stg=dmg?'DMG-01':(a.dock?'STG-IN-01':'STG-IN-01');
+ const insp=tdev?'Hold':(it.cls==='Chilled'||/phyto|vet|quality/i.test(a.vas+l.vas)?'Hold':'');
+ D.lpns.push({id,sku:l.sku,cust:a.cust,qty:q,lot:$('#rlot').value,exp:$('#rexp').value,prod:l.prod,loc:stg,status:'Available',insp,quality:'',temp:+t,weight:w,height:+$('#rh').value||it.ph,customs:l.customs,mrn:l.mrn,damage:dmg,asn:a.no,ln:l.ln,created:now(),staged:now(),order:'',remark:$('#rr').value});
+ l.recv+=q;if(dmg)l.dmg=(l.dmg||0)+q;if(['Created','Docked'].includes(a.status))a.status='Receiving';if(!a.unloaded)a.unloaded=now();
+ log(id,'RECEIVED',`ASN ${a.no} ln ${l.ln} qty ${q} temp ${t}°C wt ${w}kg → ${stg}${insp?' ['+insp+']':''}${dmg?' ['+dmg+']':''}`);
+ if(!dmg)createPutaway(id);save();m(`<div class="msg ok">✔ ${id} received${insp?' – inspection '+insp:''}${tdev?' (TEMP DEVIATION)':''}. Put-away task created.</div>`);$('#rlpn').value='';
+ const msg=$('#rm').innerHTML;const keep=$('#rl').value;V.recv();$('#ra').value=a.no;$('#ra').onchange();$('#rl').value=keep;$('#rl').onchange();$('#rm').innerHTML=msg}
+
+/* ================= PUTAWAY ENGINE ================= */
+function bayLoad(bay){return D.lpns.filter(p=>p.status!=='Shipped'&&loc(p.loc)?.bay===bay).reduce((s,p)=>s+(+p.weight||0),0)}
+function reserved(id){return D.tasks.some(t=>t.status==='Open'&&t.to===id)}
+function locCheck(p,L,ignoreCap){const it=item(p.sku);const r=[];
+ if(L.type!=='Storage')return r;if(L.blocked)r.push('location blocked');
+ if(L.zone!==it.cls)r.push(`temperature zone ${L.zone} ≠ item class ${it.cls}`);
+ if(it.prop==='Organic'&&!L.organic)r.push('organic product must go to organic zone');if(it.prop!=='Organic'&&L.organic)r.push('non-organic product in organic zone');
+ if((+p.height||it.ph)>L.maxH)r.push(`height ${p.height}m > max ${L.maxH}m`);if((+p.weight||0)>L.maxW)r.push(`weight ${p.weight}kg > ${L.maxW}kg position max`);
+ if(bayLoad(L.bay)+(+p.weight||0)>D.cfg.bayMax)r.push(`bay load would exceed ${D.cfg.bayMax}kg`);
+ if(!ignoreCap&&(D.lpns.some(x=>x.loc===L.id&&x.status!=='Shipped'&&x.id!==p.id)||reserved(L.id)))r.push('location occupied/reserved');
+ if(L.mixGroup) {}
+ return r}
+function suggestLoc(p){const it=item(p.sku);const c=D.locs.filter(L=>L.type==='Storage'&&!locCheck(p,L).length);
+ // product family together: prefer bay where same SKU stored; ABC A -> level 1
+ c.sort((a,b)=>{const fam=L=>D.lpns.some(x=>x.sku===p.sku&&loc(x.loc)?.bay===L.bay&&x.status!=='Shipped')?0:1;const lv=L=>it.abc==='A'?(L.id.includes('-L1-')?0:1):0;return fam(a)-fam(b)||lv(a)-lv(b)||a.id.localeCompare(b.id)});return c[0]}
+function createPutaway(id){const p=lpn(id);const L=suggestLoc(p);D.tasks.push({id:seq('task','T',6),type:'PUTAWAY',lpn:id,from:p.loc,to:L?L.id:'',status:'Open',created:now(),prio:item(p.sku).cls==='Pharma'?1:2})}
+V.putaway=()=>{const ts=D.tasks.filter(t=>t.type==='PUTAWAY'&&t.status==='Open').sort((a,b)=>a.prio-b.prio);
+ H('Put-away (RDT)','System-directed put-away: temperature zone, organic/non-organic, height, position & bay weight (max '+D.cfg.bayMax+' kg), product family together, ABC level. Override with validation; optional P&D hand-over.',
+ `<div class="row"><div><div class="rdt"><div class="scr"><b>PUTAWAY</b><br><br><label>Scan LPN</label><input id="pl"><button onclick="paScan()">Enter</button><div id="pm"></div></div></div></div>
+ <div class="card"><h3>Open put-away tasks (${ts.length})</h3>${tbl(['Task','LPN','SKU','Class','From','Suggested','Insp.',''],ts.map(t=>{const p=lpn(t.lpn);return `<tr><td>${t.id}</td><td>${t.lpn}</td><td>${p.sku}</td><td>${item(p.sku).cls}</td><td>${t.from}</td><td><b>${t.to||'<span style=color:red>No location</span>'}</b></td><td>${p.insp?stB(p.insp):''}</td><td><button class="sm" onclick="$('#pl').value='${t.lpn}';paScan()">Execute</button></td></tr>`}))}</div></div>`)};
+function paScan(){const id=$('#pl').value.trim().toUpperCase();const t=D.tasks.find(t=>t.lpn===id&&t.type==='PUTAWAY'&&t.status==='Open');if(!t)return $('#pm').innerHTML='<div class="msg er">No open put-away task for LPN</div>';
+ if(!t.to){const L=suggestLoc(lpn(id));t.to=L?L.id:''}
+ $('#pm').innerHTML=`<div class="msg ok">LPN ${id} · ${lpn(id).sku}<br>Go to: <b style="font-size:16px">${t.to||'NO LOCATION'}</b></div><label>Scan location</label><input id="ploc"><button class="g" onclick="paConf('${t.id}')">Confirm</button><button class="s" onclick="paPD('${t.id}')">Drop at P&D</button>`}
+function paPD(tid){const t=D.tasks.find(x=>x.id===tid);const p=lpn(t.lpn);p.loc='PD-01';log(p.id,'MOVE','Dropped at P&D for reach truck');t.from='PD-01';save();toast('LPN dropped at PD-01, task stays open for next driver','ok');V.putaway()}
+function paConf(tid){const t=D.tasks.find(x=>x.id===tid);const p=lpn(t.lpn);const sc=$('#ploc').value.trim().toUpperCase();const L=loc(sc);if(!L)return toast('Unknown location','er');
+ if(sc!==t.to){const r=locCheck(p,L);if(r.length)return toast('Override rejected: '+r.join('; '),'er');if(!confirm(`Override ${t.to} → ${sc}? Reason will be logged.`))return;
+  const why=prompt('Override reason (e.g. location damaged/occupied):','Suggested location not usable');const old=loc(t.to);if(old&&/damag|block|occup/i.test(why||'')){old.blocked=true;toast(old.id+' blocked & flagged for cycle count')}log(p.id,'PUTAWAY OVERRIDE',`${t.to} → ${sc}: ${why}`)}
+ p.loc=sc;p.staged=null;t.status='Done';t.done=now();log(p.id,'PUTAWAY',`→ ${sc}`);save();toast(`${p.id} put away to ${sc}`,'ok');V.putaway()}
+
+/* ================= OUTBOUND ORDERS ================= */
+V.orders=()=>{H('Shipment orders','Outbound orders via EDI/upload/manual. Changes blocked once waved. Order types: sales order, return to vendor, recall, transfer.',
+ `<div class="card"><button class="g" onclick="newSO()">+ New shipment order</button><input type="file" id="soUp" accept=".csv" style="max-width:300px"><button class="s" onclick="csv('so_upload_template',['so','customer','reference','delivery','shipto','sku','qty','lot'],[['','Oakridge Foods','PO-REF','${addDays(today(),1)}','Customer DC','ARL-1001','40','']])">Upload template</button></div>
+ <div class="card">${tbl(['SO','Customer','Reference','Type','Delivery','Ship-to','Lines','Ordered','Allocated','Picked','Load','Status',''],D.orders.map(o=>`<tr><td><b>${o.no}</b></td><td>${esc(o.cust)}</td><td>${esc(o.ref)}</td><td>${o.type}</td><td>${o.delivery}</td><td>${esc(o.shipto)}</td><td>${o.lines.length}</td><td>${o.lines.reduce((s,l)=>s+l.qty,0)}</td><td>${o.lines.reduce((s,l)=>s+l.alloc,0)}</td><td>${o.lines.reduce((s,l)=>s+l.picked,0)}</td><td>${o.load||'-'}</td><td>${stB(o.status)}</td><td>${o.status==='Open'?`<button class="sm d" onclick="cancelSO('${o.no}')">Cancel</button>`:''}${o.status==='Shipped'?`<button class="sm s" onclick="shipConf('${o.no}')">Ship conf.</button>`:''}</td></tr>`))}</div>`);
+ $('#soUp').onchange=e=>{const r=new FileReader();r.onload=()=>{const L=r.result.trim().split(/\r?\n/);L.shift();const g={};L.forEach(x=>{const v=x.split(/[,;]/).map(s=>s.replace(/"/g,'').trim());const k=v[0]||v[2];(g[k]=g[k]||{h:v,lines:[]}).lines.push({ln:g[k].lines.length+1,sku:v[5],qty:+v[6],lot:v[7]||'',alloc:0,picked:0})});
+  let n=0,bad=0;Object.values(g).forEach(o=>{if(o.lines.some(l=>!item(l.sku)||!(l.qty>0))){bad++;return}D.orders.push({no:seq('so','SO'),cust:o.h[1],ref:o.h[2],type:'Sales order',delivery:o.h[3],shipto:o.h[4],carrier:'',priority:'Normal',status:'Open',load:'',seq:1,lines:o.lines});n++});toast(`${n} orders created, ${bad} rejected (missing mandatory data)`,bad?'er':'ok');V.orders()};r.readAsText(e.target.files[0])}};
+function newSO(){const custs=[...new Set(D.items.map(i=>i.cust))];modal(`<h3>New shipment order</h3><div class="fg"><div><label class="req">Customer</label><select id="sc">${custs.map(c=>`<option>${c}</option>`).join('')}</select></div><div><label class="req">Customer reference</label><input id="sr"></div><div><label>Order type</label><select id="sty"><option>Sales order</option><option>Return to vendor</option><option>Recall</option><option>Transfer</option></select></div><div><label class="req">Delivery date</label><input id="sd" type="date" value="${addDays(today(),1)}"></div><div><label>Ship-to</label><input id="ssh"></div><div><label>Carrier</label><input id="scar"></div><div><label>Priority</label><select id="spr"><option>Normal</option><option>Urgent</option></select></div></div>
+ <h4>Lines</h4><table id="sl"><thead><tr><th>SKU*</th><th>Qty (CT)*</th><th>Specific lot</th></tr></thead><tbody></tbody></table><button class="s sm" onclick="addSL()">+ line</button><br><button onclick="saveSO()">Create</button>`);addSL()}
+function addSL(){$('#sl tbody').insertAdjacentHTML('beforeend',`<tr><td><select>${D.items.filter(i=>i.active).map(i=>`<option>${i.sku}</option>`).join('')}</select></td><td><input type="number" min="1"></td><td><input></td></tr>`)}
+function saveSO(){if(!$('#sr').value)return toast('Customer reference mandatory','er');const lines=[];let e='';[...$('#sl tbody').rows].forEach(r=>{const v=[...r.querySelectorAll('input,select')].map(x=>x.value);if(!(+v[1]>0))return;if(item(v[0]).cust!==$('#sc').value)e='SKU '+v[0]+' not owned by customer';lines.push({ln:lines.length+1,sku:v[0],qty:+v[1],lot:v[2],alloc:0,picked:0})});
+ if(e)return toast(e,'er');if(!lines.length)return toast('Add at least one line','er');const no=seq('so','SO');D.orders.push({no,cust:$('#sc').value,ref:$('#sr').value,type:$('#sty').value,delivery:$('#sd').value,shipto:$('#ssh').value,carrier:$('#scar').value,priority:$('#spr').value,status:'Open',load:'',seq:1,lines});closeM();toast(no+' created','ok');V.orders()}
+function cancelSO(no){const o=ord(no);if(o.load)return toast('Remove from load first','er');o.status='Cancelled';save();V.orders()}
+function shipConf(no){const o=ord(no);const ps=D.lpns.filter(p=>p.order===no);modal(`<h3>Outbound ship confirmation ${no}</h3><p>${esc(o.cust)} · Ref ${esc(o.ref)} · Load ${o.load} · Seal ${ld(o.load)?.seal||''} · Shipped ${fmt(ld(o.load)?.shipped)}</p>`+tbl(['LPN','SKU','Qty','Lot','Expiry','Weight'],ps.map(p=>`<tr><td>${p.id}</td><td>${p.sku}</td><td>${p.qty}</td><td>${p.lot}</td><td>${p.exp}</td><td>${p.weight}</td></tr>`)))}
+
+/* ================= LOAD PLANNING ================= */
+V.loadplan=()=>{const free=D.orders.filter(o=>['Open','Waved','Picked'].includes(o.status)&&!o.load);
+ H('Load planning','Group shipment orders into loads, set load sequence (multi-drop), dock and appointment. Appointment must be cancelled before cancelling a load.',
+ `<div class="row"><div class="card"><h3>Unplanned orders</h3>${tbl(['','SO','Customer','Delivery','Ship-to','Cartons'],free.map(o=>`<tr><td><input type="checkbox" class="lsel" value="${o.no}" style="width:auto"></td><td>${o.no}</td><td>${esc(o.cust)}</td><td>${o.delivery}</td><td>${esc(o.shipto)}</td><td>${o.lines.reduce((s,l)=>s+l.qty,0)}</td></tr>`))}
+ <div class="fg" style="margin-top:8px"><div><label>Carrier</label><input id="lcar"></div><div><label>Dock</label><select id="ldk">${D.locs.filter(l=>l.type==='Dock').map(d=>`<option>${d.id}</option>`).join('')}</select></div><div><label>Appointment</label><input id="lap" type="datetime-local"></div></div><button class="g" onclick="mkLoad()">Create load</button></div>
+ <div class="card"><h3>Loads</h3>${tbl(['Load','Orders (seq)','Dock','Carrier','Appointment','Status',''],D.loads.map(l=>`<tr><td><b>${l.id}</b></td><td>${l.orders.map(n=>`${n} (#${ord(n).seq})`).join('<br>')}</td><td>${l.dock}</td><td>${esc(l.carrier)}</td><td>${l.appt?fmt(l.appt):'-'}</td><td>${stB(l.status)}</td><td>${l.status==='Planned'?`<button class="sm s" onclick="seqLoad('${l.id}')">Sequence</button><button class="sm s" onclick="apptLoad('${l.id}')">${l.appt?'Cancel appt':'Book appt'}</button><button class="sm d" onclick="cancelLoad('${l.id}')">Cancel</button>`:''}</td></tr>`))}</div></div>`)};
+function mkLoad(){const s=[...document.querySelectorAll('.lsel:checked')].map(x=>x.value);if(!s.length)return toast('Select orders','er');const id=seq('load','LD',5);
+ D.loads.push({id,orders:s,dock:$('#ldk').value,carrier:$('#lcar').value,appt:$('#lap').value?new Date($('#lap').value).toISOString():'',status:'Planned'});s.forEach((n,i)=>{ord(n).load=id;ord(n).seq=i+1});toast(id+' created'+(($('#lap').value)?'':' – appointment request e-mail to carrier (simulated)'),'ok');V.loadplan()}
+function seqLoad(id){const l=ld(id);l.orders.forEach(n=>{const v=prompt(`Load sequence for ${n} (1 = loaded last / first drop)`,ord(n).seq);if(v)ord(n).seq=+v});save();V.loadplan()}
+function apptLoad(id){const l=ld(id);if(l.appt){l.appt='';toast('Appointment cancelled')}else{const v=prompt('Appointment (YYYY-MM-DD HH:MM)',today()+' 14:00');if(v)l.appt=new Date(v.replace(' ','T')).toISOString()}save();V.loadplan()}
+function cancelLoad(id){const l=ld(id);if(l.appt)return toast('Cancel the appointment before cancelling the load','er');l.orders.forEach(n=>ord(n).load='');l.status='Cancelled';save();V.loadplan()}
+
+/* ================= WAVES & ALLOCATION ================= */
+V.waves=()=>{const cand=D.orders.filter(o=>o.status==='Open');
+ H('Waves & allocation','Create waves (manual selection or auto by delivery date), allocate handling units FEFO (respecting hold/quarantine/damage/bonded), release to generate full-pallet and partial-pallet pick tasks.',
+ `<div class="card"><h3>Orders available for waving</h3>${tbl(['','SO','Customer','Delivery','Load','Lines'],cand.map(o=>`<tr><td><input type="checkbox" class="wsel" value="${o.no}" style="width:auto"></td><td>${o.no}</td><td>${esc(o.cust)}</td><td>${o.delivery}</td><td>${o.load||'-'}</td><td>${o.lines.map(l=>l.sku+' × '+l.qty).join(', ')}</td></tr>`))}
+ <button class="g" onclick="mkWave()">Create wave (selected)</button><button class="s" onclick="autoWave()">Auto-wave: delivery ≤ tomorrow</button></div>
+ <div class="card"><h3>Wave log</h3>${tbl(['Wave','Orders','Allocation','Tasks','Status',''],D.waves.map(w=>{const ts=D.tasks.filter(t=>t.wave===w.id);return `<tr><td><b>${w.id}</b></td><td>${w.orders.join(', ')}</td><td>${w.alloc.map(a=>`${a.so}/${a.sku}: ${a.got}/${a.qty} ${a.got<a.qty?badge('SHORT','er'):badge('OK','ok')}`).join('<br>')}</td><td>${ts.filter(t=>t.status==='Done').length}/${ts.length}</td><td>${stB(w.status)}</td><td>${w.status==='Allocated'?`<button class="sm g" onclick="relWave('${w.id}')">Release</button><button class="sm d" onclick="unWave('${w.id}')">Un-allocate</button>`:''}</td></tr>`}))}</div>`)};
+function allocOrder(o,wid){const res=[];o.lines.forEach(l=>{let need=l.qty-l.alloc;const st=D.lpns.filter(p=>p.sku===l.sku&&p.status==='Available'&&!p.insp&&!p.damage&&p.customs!=='Bonded'&&loc(p.loc)?.type==='Storage'&&(!l.lot||p.lot===l.lot)&&(!p.exp||p.exp>=today())&&!p.reservedQty).sort((a,b)=>(a.exp||'9').localeCompare(b.exp||'9'));
+  for(const p of st){if(need<=0)break;const take=Math.min(need,p.qty);p.reservedQty=take;p.status='Allocated';p.order=o.no;p.load=o.load;p.wave=wid;need-=take;l.alloc+=take;log(p.id,'ALLOCATED',`${o.no} qty ${take}${take<p.qty?' (partial pallet)':''}`)}
+  res.push({so:o.no,sku:l.sku,qty:l.qty,got:l.alloc})});o.status='Waved';return res}
+function mkWave(sel){sel=sel||[...document.querySelectorAll('.wsel:checked')].map(x=>x.value);if(!sel.length)return toast('Select orders','er');const id=seq('wave','W',5);const alloc=[];sel.forEach(n=>alloc.push(...allocOrder(ord(n),id)));D.waves.push({id,orders:sel,alloc,status:'Allocated',created:now()});toast(id+' allocated'+(alloc.some(a=>a.got<a.qty)?' with shortages':''),alloc.some(a=>a.got<a.qty)?'er':'ok');V.waves()}
+function autoWave(){const s=D.orders.filter(o=>o.status==='Open'&&o.delivery<=addDays(today(),1)).map(o=>o.no);if(!s.length)return toast('No orders due');mkWave(s)}
+function unWave(id){const w=D.waves.find(x=>x.id===id);D.lpns.filter(p=>p.wave===id&&p.status==='Allocated').forEach(p=>{p.status='Available';p.order='';p.wave='';p.load='';delete p.reservedQty;log(p.id,'UNALLOCATED',id)});w.orders.forEach(n=>{ord(n).status='Open';ord(n).lines.forEach(l=>l.alloc=0)});w.status='Cancelled';save();V.waves()}
+function relWave(id){const w=D.waves.find(x=>x.id===id);D.lpns.filter(p=>p.wave===id&&p.status==='Allocated').sort((a,b)=>(a.reservedQty<a.qty?0:1)-(b.reservedQty<b.qty?0:1)).forEach(p=>{const part=p.reservedQty<p.qty;
+ D.tasks.push({id:seq('task','T',6),type:part?'PICK-PARTIAL':'PICK-FULL',lpn:p.id,from:p.loc,to:'STG-OUT-01',qty:p.reservedQty,order:p.order,wave:id,status:'Open',created:now()})});w.status='Released';toast(id+' released – pick tasks created (partial pallets first)','ok');V.waves()}
+
+/* ================= PICKING ================= */
+V.pick=()=>{const ts=D.tasks.filter(t=>t.type.startsWith('PICK')&&t.status==='Open');
+ H('Picking (RDT)','Full-pallet pick moves the LPN to outbound staging. Partial-pallet pick splits a new LPN for the shipped part (new label); the original LPN remains with the rest and gets a put-back task.',
+ `<div class="row"><div><div class="rdt"><div class="scr"><b>OUTBOUND › Pick</b><div id="pkm" class="muted" style="margin-top:8px">Select a task →</div></div></div></div>
+ <div class="card"><h3>Open pick tasks (${ts.length})</h3>${tbl(['Task','Type','SO','LPN','From','Qty','To',''],ts.map(t=>`<tr><td>${t.id}</td><td>${t.type==='PICK-PARTIAL'?badge('PARTIAL','wa'):badge('FULL','in')}</td><td>${t.order}</td><td>${t.lpn}</td><td>${t.from}</td><td>${t.qty}</td><td>${t.to}</td><td><button class="sm" onclick="pkStart('${t.id}')">Start</button></td></tr>`))}</div></div>`)};
+function pkStart(tid){const t=D.tasks.find(x=>x.id===tid);$('#pkm').innerHTML=`<div style="color:#fff">Task ${t.id} · ${t.type}<br>Go to <b>${t.from}</b><br>LPN ${t.lpn} · pick <b>${t.qty}</b> CT</div><label>Scan location</label><input id="pk1"><label>Scan LPN</label><input id="pk2"><label>Qty picked</label><input id="pk3" type="number" value="${t.qty}"><button class="g" onclick="pkConf('${tid}')">Confirm</button><button class="d" onclick="pkShort('${tid}')">Not found / short</button>`}
+function pkConf(tid){const t=D.tasks.find(x=>x.id===tid);const p=lpn(t.lpn);if($('#pk1').value.trim().toUpperCase()!==t.from)return toast('Wrong location scanned','er');if($('#pk2').value.trim().toUpperCase()!==t.lpn)return toast('Wrong LPN scanned','er');
+ const q=+$('#pk3').value;if(!(q>0&&q<=p.qty))return toast('Invalid qty','er');const o=ord(t.order);const line=o.lines.find(l=>l.sku===p.sku);
+ if(q<p.qty){const nid=seq('lpn','LPN',7);const per=(+p.weight-25)/p.qty;D.lpns.push({...p,id:nid,qty:q,weight:+(q*per+25).toFixed(1),loc:t.to,status:'Picked',staged:now(),parent:p.id});delete D.lpns[D.lpns.length-1].reservedQty;
+  p.qty-=q;p.weight=+(p.qty*per+25).toFixed(1);p.status='Available';p.order='';p.load='';p.wave='';delete p.reservedQty;log(nid,'SPLIT/PICKED',`from ${p.id} qty ${q} for ${o.no} → ${t.to} (new label printed)`);log(p.id,'PARTIAL PICK',`${q} CT to ${nid}; remainder ${p.qty} stays on ${p.id}`);
+  D.tasks.push({id:seq('task','T',6),type:'PUTAWAY',lpn:p.id,from:p.loc,to:p.loc,status:'Open',created:now(),prio:1});toast(`New LPN ${nid} created & labelled; ${p.id} returns to storage`,'ok')}
+ else{p.loc=t.to;p.status='Picked';p.staged=now();delete p.reservedQty;log(p.id,'PICKED',`${o.no} full pallet → ${t.to}`)}
+ line.picked+=q;t.status='Done';t.done=now();if(o.lines.every(l=>l.picked>=l.alloc))o.status='Picked';save();V.pick()}
+function pkShort(tid){const t=D.tasks.find(x=>x.id===tid);const p=lpn(t.lpn);t.status='Done';p.status='Available';p.order='';p.wave='';delete p.reservedQty;const o=ord(t.order);o.lines.find(l=>l.sku===p.sku).alloc-=t.qty;log(p.id,'SHORT PICK',`not found at ${t.from}; location flagged for cycle count`);
+ D.counts.push({id:seq('cc','CC',5),scope:t.from,status:'Open',lines:[{loc:t.from,lpn:p.id,sku:p.sku,exp:p.qty,c1:null,c2:null}],created:now(),reason:'Short pick'});o.status='Open';save();toast('Short registered – order re-opened for re-allocation, cycle count created','er');V.pick()}
+
+/* ================= LOADING ================= */
+V.loading=()=>{const ls=D.loads.filter(l=>['Planned','Loading'].includes(l.status));
+ H('Loading (RDT)','Register ATA, scan LPN to dock door (wrong load / wrong dock blocked), follow load sequence, close load with seal number → ship confirmation.',
+ `<div class="row"><div><div class="rdt"><div class="scr"><b>OUTBOUND › Load</b><br><br><label>Load</label><select id="lsl">${ls.map(l=>`<option>${l.id}</option>`).join('')}</select><label>Scan dock door</label><input id="ldd"><label>Scan LPN</label><input id="llp"><button class="g" onclick="ldScan()">Load LPN</button><div id="lm"></div></div></div></div>
+ <div class="card"><h3>Load content</h3><div id="lc"></div></div></div>`);
+ const sh=()=>{const l=ld($('#lsl').value);if(!l){$('#lc').innerHTML='<span class="muted">No open loads</span>';return}const ps=D.lpns.filter(p=>l.orders.includes(p.order)).sort((a,b)=>ord(b.order).seq-ord(a.order).seq);
+  $('#lc').innerHTML=`<p>Dock <b>${l.dock}</b> · ATA ${l.ata?fmt(l.ata):`<button class="sm" onclick="ld('${l.id}').ata=now();save();V.loading()">Register ATA</button>`}</p>`+tbl(['Seq','SO','LPN','SKU','Qty','Location','Status'],ps.map(p=>`<tr><td>${ord(p.order).seq}</td><td>${p.order}</td><td>${p.id}</td><td>${p.sku}</td><td>${p.qty}</td><td>${p.loc}</td><td>${stB(p.status)}</td></tr>`))+
+  `<div class="fg" style="margin-top:8px"><div><label>Seal number</label><input id="lseal"></div></div><button class="g" onclick="closeLoad('${l.id}')">Close load & ship</button><button class="s" onclick="destLabels('${l.id}')">Print destination labels</button>`};
+ $('#lsl').onchange=sh;sh()};
+function ldScan(){const l=ld($('#lsl').value);const m=t=>$('#lm').innerHTML=t;if(!l)return;if($('#ldd').value.trim().toUpperCase()!==l.dock)return m(`<div class="msg er">Wrong dock – load ${l.id} is at ${l.dock}</div>`);
+ const p=lpn($('#llp').value.trim().toUpperCase());if(!p)return m('<div class="msg er">Unknown LPN</div>');if(!l.orders.includes(p.order))return m('<div class="msg er">BLOCKED: LPN does not belong to this load</div>');if(p.status!=='Picked')return m('<div class="msg er">LPN not picked/staged ('+p.status+')</div>');
+ p.status='Loaded';p.loc=l.dock;p.load=l.id;log(p.id,'LOADED',`${l.id} @ ${l.dock}`);l.status='Loading';save();m(`<div class="msg ok">✔ ${p.id} loaded</div>`);$('#llp').value='';const k=l.id;V.loading();$('#lsl').value=k;$('#lsl').onchange()}
+function closeLoad(id){const l=ld(id);const ps=D.lpns.filter(p=>l.orders.includes(p.order));if(!ps.length||ps.some(p=>p.status!=='Loaded'))return toast('Not all LPNs are loaded','er');const s=$('#lseal').value.trim();if(!s)return toast('Seal number required','er');
+ l.seal=s;l.status='Shipped';l.shipped=now();ps.forEach(p=>{p.status='Shipped';log(p.id,'SHIPPED',`${l.id} seal ${s}`)});l.orders.forEach(n=>{const o=ord(n);const sh=ps.filter(p=>p.order===n).reduce((a,p)=>a+p.qty,0),exp=o.lines.reduce((a,x)=>a+x.qty,0);o.status='Shipped';if(sh!==exp)toast(`${n}: shipped ${sh} vs ordered ${exp}`,'er')});save();toast(id+' shipped – ship confirmations generated','ok');V.loading()}
+function destLabels(id){const l=ld(id);const w=window.open('','_blank');w.document.write('<html><body style="font-family:Arial">'+D.lpns.filter(p=>l.orders.includes(p.order)).map(p=>{const o=ord(p.order);return `<div style="border:2px solid #000;width:380px;padding:10px;margin:8px;display:inline-block"><b>${o.shipto||'-'}</b><br>LPN ${p.id} · ${p.cust}<br>SKU ${p.sku} · Qty ${p.qty}<br>SO ${o.no} · Load ${id} · Seq ${o.seq}<br>Delivery ${o.delivery} · Loading ${today()} · ${l.carrier||o.carrier||''}</div>`}).join('')+'<script>print()<\/script></body></html>')}
+
+/* ================= INVENTORY ================= */
+V.inv=()=>{H('Inventory','Stock on hand per LPN. Bulk attribute change with mandatory reason code; inspection status (Hold/Released/Rejected/Quarantine with timed release). Customs data changes restricted to Customs/Admin.',
+ `<div class="card"><div class="fg"><div><label>Search (LPN/SKU/lot/location)</label><input id="iq"></div><div><label>Status filter</label><select id="ist"><option value="">All on hand</option><option>Hold</option><option>Quarantine</option><option>Rejected</option><option value="exp">Expired / ≤14 days</option><option value="dmg">Damaged</option><option value="bond">Bonded</option></select></div></div>
+ <div style="margin-top:8px"><button onclick="bulkAdj()">Change attributes of selected</button><button class="s" onclick="exportInv()">Export inventory report</button></div></div><div class="card" id="il"></div>`);
+ const f=()=>{const q=$('#iq').value.toLowerCase(),s=$('#ist').value;const rows=D.lpns.filter(p=>p.status!=='Shipped'&&(!q||(p.id+p.sku+p.lot+p.loc).toLowerCase().includes(q))&&(!s||(s==='exp'?p.exp&&p.exp<=addDays(today(),14):s==='dmg'?p.damage:s==='bond'?p.customs==='Bonded':p.insp===s)));
+  $('#il').innerHTML=tbl(['<input type="checkbox" id="iall" style="width:auto">','LPN','SKU','Customer','Qty','Lot','Expiry','Location','Status','Inspection','Customs','Wt','Age (d)',''],rows.map(p=>`<tr><td><input type="checkbox" class="isel" value="${p.id}" style="width:auto"></td><td>${p.id}</td><td>${p.sku}</td><td>${esc(p.cust)}</td><td>${p.qty}</td><td>${esc(p.lot)}</td><td style="${p.exp&&p.exp<today()?'color:red;font-weight:600':''}">${p.exp}</td><td>${p.loc}</td><td>${stB(p.status)}</td><td>${p.insp?stB(p.insp):''}${p.damage?badge(p.damage,'er'):''}</td><td>${p.customs==='Bonded'?badge('Bonded '+(p.mrn?'':'no MRN'),'in'):''}</td><td>${p.weight}</td><td>${Math.floor((Date.now()-new Date(p.created))/864e5)}</td><td><button class="sm s" onclick="trace('${p.id}')">Trace</button>${p.insp==='Hold'?`<button class="sm g" onclick="releaseHold('${p.id}')">Release hold</button>`:''}</td></tr>`));
+  $('#iall')&&($('#iall').onchange=e=>document.querySelectorAll('.isel').forEach(c=>c.checked=e.target.checked))};
+ $('#iq').oninput=f;$('#ist').onchange=f;f()};
+function bulkAdj(){const s=[...document.querySelectorAll('.isel:checked')].map(x=>x.value);if(!s.length)return toast('Select LPN(s)','er');if(role()==='Operator')return toast('Operators cannot adjust inventory','er');
+ modal(`<h3>Change attributes – ${s.length} LPN(s)</h3><p class="muted">${s.join(', ')}</p><div class="fg"><div><label>Inspection status</label><select id="ai"><option value="-">(no change)</option><option value="">Free / none</option><option>Hold</option><option>Released</option><option>Rejected</option><option>Quarantine</option></select></div><div><label>Quarantine release after (hrs)</label><input id="aqh" type="number" value="${D.cfg.quarantineHrs}"></div>
+ <div><label>Lot</label><input id="al"></div><div><label>Expiry</label><input id="ae" type="date"></div><div><label>Qty (single LPN)</label><input id="aqt" type="number"></div><div><label>Quality score</label><input id="aqs"></div><div><label>Customs status</label><select id="acs"><option value="-">(no change)</option><option>Bonded</option><option>Non-Bonded</option></select></div><div><label>Damage code</label><select id="ad"><option value="-">(no change)</option><option value="">Clear</option>${D.qcodes.map(q=>`<option>${q}</option>`).join('')}</select></div>
+ <div><label class="req">Reason code</label><select id="ar"><option value="">—</option>${D.reasons.map(r=>`<option>${r}</option>`).join('')}</select></div></div><button onclick="doAdj(${JSON.stringify(s).replace(/"/g,"'")})">Apply</button>`)}
+function doAdj(s){const r=$('#ar').value;if(!r)return toast('Reason code mandatory','er');const cs=$('#acs').value;if(cs!=='-'&&!['Admin','Customs'].includes(role()))return toast('Only Customs/Admin may change customs status','er');
+ if(s.some(id=>lpn(id).customs==='Bonded')&&$('#aqt').value&&!['Admin','Customs'].includes(role()))return toast('Bonded stock: qty change requires Customs protocol/role','er');
+ s.forEach(id=>{const p=lpn(id);const ch=[];const set=(k,v,l)=>{if(v!==undefined&&v!=='-'&&v!==null&&String(v)!==''||(l&&v==='')){if(String(p[k])!==String(v)){ch.push(`${k}: ${p[k]||'∅'}→${v||'∅'}`);p[k]=v}}};
+  const i=$('#ai').value;if(i!=='-'){set('insp',i,true);if(i==='Quarantine')p.qUntil=new Date(Date.now()+(+$('#aqh').value||0)*36e5).toISOString()}
+  set('lot',$('#al').value);set('exp',$('#ae').value);set('quality',$('#aqs').value);if(cs!=='-')set('customs',cs);const d=$('#ad').value;if(d!=='-')set('damage',d,true);
+  if($('#aqt').value&&s.length===1)set('qty',+$('#aqt').value);if(ch.length){log(id,'ADJUSTMENT',`${ch.join('; ')} – reason: ${r}`);D.adj.push({ts:now(),lpn:id,ch:ch.join('; '),reason:r,user:role()})}});
+ closeM();toast('Attributes updated','ok');V.inv()}
+function exportInv(){csv('inventory_report',['LPN','SKU','Customer','Qty','Lot','Expiry','Location','Status','Inspection','Customs','MRN','Weight'],D.lpns.filter(p=>p.status!=='Shipped').map(p=>[p.id,p.sku,p.cust,p.qty,p.lot,p.exp,p.loc,p.status,p.insp,p.customs,p.mrn,p.weight]))}
+function trace(id){const p=lpn(id);const fam=D.lpns.filter(x=>x.parent===id||x.id===p.parent).map(x=>x.id);const h=D.hist.filter(x=>x.lpn===id||fam.includes(x.lpn));
+ modal(`<h3>Traceability – ${id}</h3><p>${p.sku} · ${esc(item(p.sku).desc)} · lot ${esc(p.lot)} · ASN ${p.asn}${p.parent?' · split from '+p.parent:''}${fam.length?' · related: '+fam.join(', '):''}</p>`+tbl(['Time','LPN','Event','Detail','User'],h.map(x=>`<tr><td>${fmt(x.ts)}</td><td>${x.lpn}</td><td>${x.action}</td><td>${esc(x.detail)}</td><td>${x.user}</td></tr>`)))}
+
+function releaseHold(id){if(role()==='Operator')return toast('Operators cannot adjust inventory','er');const p=lpn(id);if(!p||p.insp!=='Hold')return toast('LPN is not on Hold','er');modal(`<h3>Release hold – ${id}</h3><label class="req">Reason code</label><select id="hr"><option value="">—</option>${D.reasons.map(r=>`<option>${r}</option>`).join('')}</select><button class="g" onclick="confirmHoldRelease('${id}')">Release hold</button>`)}
+function confirmHoldRelease(id){const p=lpn(id),r=$('#hr').value;if(!r)return toast('Reason code mandatory','er');if(!p||p.insp!=='Hold')return toast('LPN is not on Hold','er');p.insp='';log(id,'HOLD RELEASED',`Inspection Hold removed – reason: ${r}`);D.adj.push({ts:now(),lpn:id,ch:'insp: Hold→∅',reason:r,user:role()});save();closeM();toast(id+' hold removed','ok');V.inv()}
+
+/* ================= INTERNAL MOVE ================= */
+V.move=()=>{H('Internal move (RDT)','Scan LPN and destination. Validates temperature zone, organic mixing, height and weight restrictions.',
+ `<div class="rdt"><div class="scr"><b>INVENTORY › Move</b><br><br><label>Scan LPN</label><input id="mv1"><label>Scan destination location</label><input id="mv2"><button class="g" onclick="doMove()">Move</button><div id="mvm"></div></div></div>`)};
+function doMove(){const p=lpn($('#mv1').value.trim().toUpperCase());const L=loc($('#mv2').value.trim().toUpperCase());const m=t=>$('#mvm').innerHTML=t;
+ if(!p||p.status==='Shipped')return m('<div class="msg er">Unknown LPN</div>');if(!L)return m('<div class="msg er">Unknown location</div>');if(['Allocated','Picked','Loaded'].includes(p.status))return m('<div class="msg er">LPN is allocated to an order</div>');
+ const r=locCheck(p,L);if(r.length)return m('<div class="msg er">BLOCKED: '+r.join('; ')+'</div>');const f=p.loc;p.loc=L.id;if(L.type==='Storage')p.staged=null;
+ D.tasks.filter(t=>t.lpn===p.id&&t.type==='PUTAWAY'&&t.status==='Open').forEach(t=>{if(L.type==='Storage'){t.status='Done';t.done=now()}});log(p.id,'MOVE',`${f} → ${L.id}`);save();m(`<div class="msg ok">✔ ${p.id} moved ${f} → ${L.id}</div>`)}
+
+/* ================= CYCLE COUNT ================= */
+V.cc=()=>{const zones=[...new Set(D.locs.filter(l=>l.type==='Storage').map(l=>l.zone))];const aisles=[...new Set(D.locs.filter(l=>l.type==='Storage').map(l=>l.id.split('-').slice(0,2).join('-')))];
+ H('Cycle count','Per chamber, zone or end-to-end; system-directed blind counts; variance list; second count; confirmed variance corrects inventory (bonded stock requires Customs/Admin).',
+ `<div class="card"><div class="fg"><div><label>Scope</label><select id="ccs"><option value="ALL">End-to-end</option>${zones.map(z=>`<option value="Z:${z}">Chamber: ${z}</option>`).join('')}${aisles.map(a=>`<option value="A:${a}">Zone/aisle: ${a}</option>`).join('')}</select></div></div><button class="g" onclick="mkCC()">Create count</button></div>
+ <div class="card">${tbl(['Count','Scope','Reason','Locations','Variances','Status',''],D.counts.map(c=>`<tr><td>${c.id}</td><td>${c.scope}</td><td>${c.reason||''}</td><td>${c.lines.length}</td><td>${c.lines.filter(l=>l.c1!==null&&(l.c2??l.c1)!==l.exp).length}</td><td>${stB(c.status)}</td><td>${c.status!=='Closed'?`<button class="sm" onclick="doCC('${c.id}')">Count (blind)</button>`:''}</td></tr>`))}</div>`)};
+function mkCC(){const s=$('#ccs').value;const ls=D.locs.filter(l=>l.type==='Storage'&&(s==='ALL'||(s.startsWith('Z:')?l.zone===s.slice(2):l.id.startsWith(s.slice(2)+'-'))));
+ const lines=ls.map(L=>{const p=D.lpns.find(x=>x.loc===L.id&&x.status!=='Shipped');return {loc:L.id,lpn:p?.id||'',sku:p?.sku||'',exp:p?.qty||0,c1:null,c2:null}});D.counts.push({id:seq('cc','CC',5),scope:s,status:'Open',lines,created:now(),reason:'Planned'});save();V.cc()}
+function doCC(id){const c=D.counts.find(x=>x.id===id);const second=c.lines.some(l=>l.c1!==null);
+ modal(`<h3>${id} – ${second?'Variance list / second count':'Blind count'}</h3>`+tbl(['Location','LPN',second?'Expected':'','1st count',second?'2nd count':''],c.lines.filter(l=>!second||l.c1!==l.exp).map(l=>`<tr><td>${l.loc}</td><td>${l.lpn||'(empty expected)'}</td><td>${second?l.exp:''}</td><td>${second?l.c1:`<input class="cc1" data-l="${l.loc}" type="number" min="0" style="width:90px">`}</td><td>${second?`<input class="cc2" data-l="${l.loc}" type="number" min="0" value="${l.c2??''}" style="width:90px">`:''}</td></tr>`))+
+ `<button class="g" onclick="saveCC('${id}',${second})">${second?'Confirm variances & correct inventory':'Submit first count'}</button>`)}
+function saveCC(id,second){const c=D.counts.find(x=>x.id===id);if(!second){let miss=false;document.querySelectorAll('.cc1').forEach(i=>{if(i.value==='')miss=true;c.lines.find(l=>l.loc===i.dataset.l).c1=+i.value});if(miss)return toast('Enter all counts (0 if empty)','er');
+  const v=c.lines.filter(l=>l.c1!==l.exp);if(!v.length){c.status='Closed';toast('No variances – count closed','ok')}else{c.status='Recount';toast(v.length+' variance(s) – second count required','er')}}
+ else{let block=false;document.querySelectorAll('.cc2').forEach(i=>{const l=c.lines.find(x=>x.loc===i.dataset.l);l.c2=i.value===''?l.c1:+i.value});
+  c.lines.filter(l=>l.c1!==l.exp).forEach(l=>{const p=lpn(l.lpn);if(p&&p.customs==='Bonded'&&!['Admin','Customs'].includes(role())){block=true;return}if(p&&l.c2!==l.exp){if(l.c2===0){log(p.id,'CC WRITE-OFF',`${l.loc}: ${p.qty} → 0`);p.status='Shipped';p.loc='ADJ-OUT'}else{log(p.id,'CC ADJUSTMENT',`${l.loc}: ${p.qty} → ${l.c2}`);p.qty=l.c2}D.adj.push({ts:now(),lpn:p.id,ch:`qty ${l.exp}→${l.c2}`,reason:'Cycle count variance',user:role()})}});
+  if(block)return toast('Bonded stock variance – Customs/Admin role required','er');c.status='Closed';toast('Variances corrected','ok')}
+ save();closeM();V.cc()}
+
+/* ================= REPORTS ================= */
+const REP={
+ trace:['01 Traceability',()=>{const ids=[...new Set(D.hist.map(h=>h.lpn))];return [['LPN','SKU','Lot','Events','Last event'],ids.map(i=>{const p=lpn(i)||{};const h=D.hist.filter(x=>x.lpn===i);return [i,p.sku,p.lot,h.length,h.at(-1).action+' '+fmt(h.at(-1).ts)]}),i=>trace(i)]}],
+ inv:['02 Inventory',()=>[['LPN','SKU','Customer','Qty','Lot','Expiry','Location','Status','Inspection','Customs'],D.lpns.filter(p=>p.status!=='Shipped').map(p=>[p.id,p.sku,p.cust,p.qty,p.lot,p.exp,p.loc,p.status,p.insp,p.customs])]],
+ aging:['03 Inventory aging',()=>{const b=d=>d<=7?'0-7 d':d<=30?'8-30 d':d<=90?'31-90 d':'>90 d';return [['LPN','SKU','Received','Age (days)','Bucket','Location'],D.lpns.filter(p=>p.status!=='Shipped').map(p=>{const d=Math.floor((Date.now()-new Date(p.created))/864e5);return [p.id,p.sku,fd(p.created),d,b(d),p.loc]}).sort((a,b)=>b[3]-a[3])]}],
+ ship:['04 Outbound ship confirmation',()=>[['SO','Customer','Ref','Load','Seal','LPN','SKU','Qty','Lot'],D.lpns.filter(p=>p.status==='Shipped'&&p.order).map(p=>{const o=ord(p.order);return [o.no,o.cust,o.ref,o.load,ld(o.load)?.seal,p.id,p.sku,p.qty,p.lot]})]],
+ insum:['05 Inbound summary',()=>[['ASN','Customer','Equipment','Category','Status','Expected','Received','Damaged','LPNs'],D.asns.map(a=>[a.no,a.cust,a.equip,a.cat,a.status,a.lines.reduce((s,l)=>s+ +l.qty,0),a.lines.reduce((s,l)=>s+l.recv,0),a.lines.reduce((s,l)=>s+(l.dmg||0),0),D.lpns.filter(p=>p.asn===a.no).length])]],
+ outsum:['06 Outbound summary',()=>[['SO','Customer','Type','Delivery','Ordered','Picked','Status','Load'],D.orders.map(o=>[o.no,o.cust,o.type,o.delivery,o.lines.reduce((s,l)=>s+l.qty,0),o.lines.reduce((s,l)=>s+l.picked,0),o.status,o.load])]],
+ rc:['07 Receipt confirmation',()=>[['ASN','Line','PO','SKU','Expected','Received','Damaged','Diff'],D.asns.flatMap(a=>a.lines.map(l=>[a.no,l.ln,l.po,l.sku,l.qty,l.recv,l.dmg||0,l.recv-l.qty]))]],
+ loc:['08 Location report',()=>[['Location','Zone','Organic','Max H','Max W','Blocked','Occupied','LPN','SKU','Product property'],D.locs.filter(l=>l.type==='Storage').map(l=>{const p=D.lpns.find(x=>x.loc===l.id&&x.status!=='Shipped');return [l.id,l.zone,l.organic?'Y':'N',l.maxH,l.maxW,l.blocked?'Y':'N',p?'Y':'N',p?.id,p?.sku,p?item(p.sku).prop:'']})]],
+ exp:['09 Near-to-expiry / expired',()=>[['LPN','SKU','Lot','Expiry','Days left','Location','Flag'],D.lpns.filter(p=>p.status!=='Shipped'&&p.exp&&p.exp<=addDays(today(),30)).map(p=>{const d=Math.round((new Date(p.exp)-new Date(today()))/864e5);return [p.id,p.sku,p.lot,p.exp,d,p.loc,d<0?'EXPIRED':'Near expiry']}).sort((a,b)=>a[4]-b[4])]],
+ thr:['Throughput (per event type)',()=>{const g={};D.hist.forEach(h=>{const k=fd(h.ts)+'|'+h.action;g[k]=(g[k]||0)+1});return [['Date','Event','LPN count'],Object.entries(g).map(([k,v])=>[...k.split('|'),v]).sort().reverse()]}],
+ ncr:['NCR / damaged, expired, held',()=>[['LPN','SKU','ASN','Issue','Location'],D.lpns.filter(p=>p.status!=='Shipped'&&(p.damage||['Hold','Rejected'].includes(p.insp)||(p.exp&&p.exp<today()))).map(p=>[p.id,p.sku,p.asn,[p.damage,p.insp,p.exp<today()?'EXPIRED':''].filter(Boolean).join(', '),p.loc])]],
+ adj:['Stock adjustments (audit)',()=>[['Time','LPN','Change','Reason','User'],D.adj.map(a=>[fmt(a.ts),a.lpn,a.ch,a.reason,a.user])]]};
+let curRep='inv';
+V.reports=()=>{const [t,fn]=REP[curRep];const [cols,rows,click]=fn();
+ H('Reports','Standard cold-store reports per BRD chapter 8. Click a row in Traceability to see the full LPN history (recall support).',
+ `<div class="card">${Object.entries(REP).map(([k,[n]])=>`<button class="${k===curRep?'':'s'} sm" onclick="curRep='${k}';V.reports()">${n}</button>`).join('')}</div>
+ <div class="card"><h3>${t} <span class="muted">(${rows.length} rows)</span></h3><button class="s sm" onclick="(()=>{const r=REP[curRep][1]();csv(curRep+'_report',r[0],r[1])})()">Export CSV</button><button class="s sm" onclick="print()">Print</button>
+ ${tbl(cols,rows.map(r=>`<tr class="${click?'click':''}" ${click?`onclick="trace('${r[0]}')"`:''}>${r.map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`))}</div>`)};
+
+/* ================= VAS ================= */
+const VASL=['Blast freezing','Pre-cooling','Repalletizing','Layer removal','Temperature check','Labelling','Phytosanitary inspection handling','Veterinary inspection handling','Netting & sealing','Wrapping'];
+V.vas=()=>{H('VAS registration','Register executed value-added services per ASN/order/LPN for invoicing (TAC).',
+ `<div class="card"><div class="fg"><div><label>Reference (ASN / SO / LPN)</label><input id="vr"></div><div><label>Service</label><select id="vs">${VASL.map(v=>`<option>${v}</option>`).join('')}</select></div><div><label>Quantity</label><input id="vq" type="number" value="1"></div><div><label>Unit</label><select id="vu"><option>Pallet</option><option>Carton</option><option>Hour</option><option>Event</option></select></div><div><label>Remark</label><input id="vre"></div></div><button class="g" onclick="addVas()">Register</button></div>
+ <div class="card"><button class="s sm" onclick="csv('vas_invoicing',['Time','Reference','Customer','Service','Qty','Unit','User','Remark'],D.vasReg.map(v=>[fmt(v.ts),v.ref,v.cust,v.svc,v.q,v.u,v.user,v.rem]))">Export for invoicing</button>${tbl(['Time','Reference','Customer','Service','Qty','Unit','User','Remark'],D.vasReg.slice().reverse().map(v=>`<tr><td>${fmt(v.ts)}</td><td>${v.ref}</td><td>${esc(v.cust)}</td><td>${v.svc}</td><td>${v.q}</td><td>${v.u}</td><td>${v.user}</td><td>${esc(v.rem)}</td></tr>`))}</div>`)};
+function addVas(){const r=$('#vr').value.trim().toUpperCase();const c=asn(r)?.cust||ord(r)?.cust||lpn(r)?.cust;if(!c)return toast('Reference not found','er');const q=+$('#vq').value;if(!(q>0))return toast('Qty > 0','er');
+ D.vasReg.push({ts:now(),ref:r,cust:c,svc:$('#vs').value,q,u:$('#vu').value,user:role(),rem:$('#vre').value});if(lpn(r))log(r,'VAS',$('#vs').value);save();V.vas()}
+
+/* ================= SETTINGS ================= */
+V.settings=()=>{const adm=role()==='Admin';H('Settings & user rights','Item-class temperature ranges and dwell-time limits, receiving tolerance, bay load. Editing restricted to Admin.',
+ `<div class="card"><h3>Item classes</h3>${tbl(['Class','Min °C','Max °C','Inbound dwell limit (min)','Outbound dwell limit (min)','Orange tolerance (min)'],Object.entries(D.classes).map(([k,c])=>`<tr><td>${k}</td>${['tmin','tmax','dwellIn','dwellOut','warn'].map(f=>`<td><input type="number" data-c="${k}" data-f="${f}" class="cfgc" value="${c[f]}" ${adm?'':'disabled'} style="width:90px"></td>`).join('')}</tr>`))}
+ <div class="fg" style="margin-top:10px"><div><label>Over-receipt tolerance %</label><input id="ctol" type="number" value="${D.cfg.overTol}" ${adm?'':'disabled'}></div><div><label>Max bay load (kg)</label><input id="cbay" type="number" value="${D.cfg.bayMax}" ${adm?'':'disabled'}></div><div><label>Default quarantine (hrs)</label><input id="cq" type="number" value="${D.cfg.quarantineHrs}" ${adm?'':'disabled'}></div></div>
+ <button onclick="saveCfg()" ${adm?'':'disabled'}>Save settings</button></div>
+ <div class="card"><h3>Role permissions (prototype)</h3>${tbl(['Function','Admin','Supervisor','Operator','Customs'],[['Item master update of stocked items','✔','','',''],['Location property change','✔','','',''],['MRN / unloading approval','✔','✔','','✔'],['Inventory attribute change','✔','✔','','✔'],['Customs status / bonded qty change','✔','','','✔'],['Settings','✔','','',''],['RDT execution (receive, put-away, pick, load, move)','✔','✔','✔','']].map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`))}</div>`)};
+function saveCfg(){document.querySelectorAll('.cfgc').forEach(i=>{const v=+i.value;if(!isNaN(v))D.classes[i.dataset.c][i.dataset.f]=v});D.cfg.overTol=Math.max(0,+$('#ctol').value||0);D.cfg.bayMax=Math.max(1,+$('#cbay').value||4200);D.cfg.quarantineHrs=Math.max(0,+$('#cq').value||0);save();toast('Settings saved','ok')}
+
+go('dash');setInterval(()=>{if(cur==='dwell'||cur==='dash')(V[cur])()},60000);
+</script></body></html>
