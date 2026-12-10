@@ -46,7 +46,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 </style></head><body>
 <header><h1>❄ ColdStore WMS</h1><span style="opacity:.75;font-size:12px">Prototype based on Global Cold Storage BRD</span><span class="sp"></span>
 <label style="color:#cbd5e1">Site</label><select id="site"><option>Rotterdam Cold Store</option><option>Denmark Cold Store</option></select>
-<label style="color:#cbd5e1">Role</label><select id="role"><option>Admin</option><option>Supervisor</option><option>Operator</option><option>Customs</option></select>
+<label style="color:#cbd5e1">Role</label><select id="role"></select>
 <button class="s sm" id="resetBtn">Reset demo data</button></header>
 <div class="wrap"><nav id="nav"></nav><main id="main"></main></div>
 <div id="toast"></div><div class="modal" id="modal"><div class="box" id="mbox"></div></div>
@@ -113,7 +113,7 @@ function seed(){
  D.seq.so=502;migrate();save();
 }
 function load(){try{D=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(!D||!D.items)seed();else{migrate();save()}}
-load();
+load();roleSel();
 const item=s=>D.items.find(i=>i.sku===s);const loc=i=>D.locs.find(l=>l.id===i);const lpn=i=>D.lpns.find(l=>l.id===i);
 const asn=n=>D.asns.find(a=>a.no===n);const ord=n=>D.orders.find(o=>o.no===n);const ld=n=>D.loads.find(o=>o.id===n);
 const badge=(t,c)=>`<span class="b ${c||''}">${esc(t)}</span>`;
@@ -129,8 +129,8 @@ const PAGES=[['Overview',[['dash','Dashboard'],['dwell','Dwell-time dashboard']]
 let cur='dash';
 function nav(){ $('#nav').innerHTML=PAGES.map(([g,ps])=>`<div class="g">${g}</div>`+ps.map(([k,t])=>`<a data-k="${k}" class="${k===cur?'on':''}">${t}</a>`).join('')).join('');
  document.querySelectorAll('#nav a').forEach(a=>a.onclick=()=>go(a.dataset.k))}
-function go(k){cur=k;nav();timedRelease();(V[k]||V.dash)();save()}
-$('#role').onchange=()=>go(cur);$('#resetBtn').onclick=()=>{if(confirm('Reset all demo data?')){seed();go('dash');toast('Demo data reset','ok')}};
+function go(k){cur=k;nav();timedRelease();if(RDT.includes(k)&&!can('rdt')){H('No access',`Your role (${esc(role())}) does not have the <b>RDT execution</b> permission. An Admin can grant it under Settings &amp; user rights.`,'');return}(V[k]||V.dash)();save()}
+$('#role').onchange=()=>go(cur);$('#resetBtn').onclick=()=>{if(confirm('Reset all demo data?')){seed();roleSel();go('dash');toast('Demo data reset','ok')}};
 function H(title,sub,body){$('#main').innerHTML=`<h2>${title}</h2><p class="sub">${sub}</p>${body}`}
 function tbl(cols,rows,click){return `<div class="tw"><table><thead><tr>${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.join(''):`<tr><td colspan="${cols.length}" class="muted">No records</td></tr>`}</tbody></table></div>`}
 function csv(name,cols,data){const s=[cols.join(',')].concat(data.map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(','))).join('\n');
@@ -168,6 +168,44 @@ V.dwell=()=>{const inA=D.asns.filter(a=>a.unloaded&&D.lpns.some(l=>l.asn===a.no&
 function dwellDrill(k,ref){const ps=D.lpns.filter(p=>k==='in'?(p.asn===ref&&loc(p.loc)?.zone==='Staging-IN'):(p.load===ref&&loc(p.loc)?.zone==='Staging-OUT'));
  modal(`<h3>${ref} – LPN drill-down</h3>`+tbl(['LPN','SKU','Qty','Location','Minutes in staging','Open task'],ps.map(p=>{const t=D.tasks.find(t=>t.lpn===p.id&&t.status==='Open');return `<tr><td>${p.id}</td><td>${p.sku}</td><td>${p.qty}</td><td>${p.loc}</td><td>${mins(k==='in'?asn(ref).unloaded:p.staged)}</td><td>${t?t.type+' → '+(t.to||''):'-'}</td></tr>`})))}
 
+/* ================= ROLES & PERMISSIONS ================= */
+// [key, area, function, default roles]. Admin always keeps the LOCKED rights so it can never be locked out.
+function permDefs(){return [
+ ['master','Master data','Create / edit customers and SKUs',['Admin','Supervisor']],
+ ['itemStock','Master data','Update SKUs that are in stock',['Admin']],
+ ['loc','Master data','Change location properties / block locations',['Admin']],
+ ['mrn','Inbound','Enter MRN and grant unloading approval',['Admin','Supervisor','Customs']],
+ ['rdt','Execution','RDT execution (checklist, receive, put-away, pick, load, move)',['Admin','Supervisor','Operator']],
+ ['invAdj','Inventory','Inventory adjustment and hold release',['Admin','Supervisor','Customs']],
+ ['customs','Inventory','Customs status / bonded quantity change',['Admin','Customs']],
+ ['settings','Administration','Edit settings (temperature ranges, tolerances)',['Admin']],
+ ['perms','Administration','Manage roles and permissions',['Admin']]]}
+const LOCKED={Admin:['settings','perms']};
+const locked=(r,k)=>(LOCKED[r]||[]).includes(k);
+function can(k){const r=role();return locked(r,k)||!!(D.perms[r]&&D.perms[r][k])}
+function roleSel(){const s=$('#role'),v=s.value;s.innerHTML=D.roles.map(r=>`<option>${esc(r)}</option>`).join('');s.value=D.roles.includes(v)?v:'Admin'}
+function permCard(){const ed=can('perms'),pd=permDefs();
+ const rows=pd.map(([k,grp,lbl])=>`<tr><td class="muted">${grp}</td><td>${lbl}</td>${D.roles.map(r=>{const lk=locked(r,k);return `<td style="text-align:center"><input type="checkbox" class="pchk" data-r="${esc(r)}" data-k="${k}" ${lk||D.perms[r][k]?'checked':''} ${!ed||lk?'disabled':''} style="width:auto"${lk?' title="Always on for Admin"':''}></td>`}).join('')}</tr>`);
+ return `<div class="card"><h3>Role permissions</h3><p class="muted">${ed?'Tick or untick what each role may do, then click <b>Save permissions</b>. Admin always keeps <i>Edit settings</i> and <i>Manage roles and permissions</i>, so it can never be locked out.':'Read-only. Only roles with <i>Manage roles and permissions</i> can change this matrix.'}</p>
+ ${tbl(['Area','Function',...D.roles.map(r=>esc(r)+(ed&&r!=='Admin'?` <button class="sm d" title="Delete role ${esc(r)}" onclick="delRole('${esc(r)}')">✕</button>`:''))],rows)}
+ ${ed?`<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end"><button onclick="savePerms()">Save permissions</button><button class="s" onclick="resetPerms()">Reset to defaults</button><span style="flex:1"></span>
+ <div style="width:200px"><label>New role name</label><input id="nrole" placeholder="e.g. Team lead"></div><div style="width:190px"><label>Copy permissions from</label><select id="nrcopy"><option value="">(no permissions)</option>${D.roles.map(r=>`<option>${esc(r)}</option>`).join('')}</select></div><button class="g" onclick="addRole()">+ Add role</button></div>`:''}
+ <h3 style="margin-top:14px">Permission change log</h3>${tbl(['Time','Changed by (role)','Change'],D.permLog.slice(-20).reverse().map(l=>`<tr><td>${fmt(l.ts)}</td><td>${esc(l.user)}</td><td>${esc(l.ch)}</td></tr>`))}</div>`}
+function plog(ch){D.permLog.push({ts:now(),user:role(),ch})}
+function savePerms(){if(!can('perms'))return toast('Your role cannot change permissions','er');const pd=permDefs(),ch=[];
+ document.querySelectorAll('.pchk:not(:disabled)').forEach(c=>{const r=c.dataset.r,k=c.dataset.k;if(!!D.perms[r][k]!==c.checked){D.perms[r][k]=c.checked;ch.push(`${r}: ${c.checked?'granted':'removed'} "${pd.find(d=>d[0]===k)[2]}"`)}});
+ if(!ch.length)return toast('No changes to save');ch.forEach(plog);save();toast(`${ch.length} permission change(s) saved`,'ok');V.settings()}
+function resetPerms(){if(!can('perms')||!confirm('Reset all role permissions to the defaults? Added roles will have no permissions.'))return;
+ const pd=permDefs();D.roles.forEach(r=>pd.forEach(([k,,,d])=>D.perms[r][k]=d.includes(r)));plog('All permissions reset to defaults');save();toast('Permissions reset to defaults','ok');V.settings()}
+function addRole(){if(!can('perms'))return toast('Your role cannot add roles','er');const n=$('#nrole').value.trim(),cp=$('#nrcopy').value;
+ if(!/^[A-Za-z0-9 _-]{2,20}$/.test(n))return toast('Role name: 2–20 letters, digits, spaces, - or _','er');
+ if(D.roles.some(r=>r.toLowerCase()===n.toLowerCase()))return toast(`Role ${n} already exists`,'er');
+ D.roles.push(n);D.perms[n]={};permDefs().forEach(([k])=>D.perms[n][k]=cp?(locked(cp,k)||!!D.perms[cp][k]):false);
+ plog(`Role "${n}" added`+(cp?` (permissions copied from ${cp})`:''));save();roleSel();toast(`Role ${n} added – it now appears in the Role selector`,'ok');V.settings()}
+function delRole(r){if(!can('perms')||r==='Admin')return;if(r===role())return toast('Switch to another role before deleting this one','er');
+ if(!confirm(`Delete role ${r}?`))return;D.roles=D.roles.filter(x=>x!==r);delete D.perms[r];plog(`Role "${r}" deleted`);save();roleSel();toast(`Role ${r} deleted`,'ok');V.settings()}
+const RDT=['checklist','recv','putaway','pick','loading','move'];
+
 /* ================= CUSTOMERS ================= */
 // GS1 GLN: 13 digits, last digit is the GS1 mod-10 check digit
 function gs1cd(p){let s=0;for(let i=0;i<12;i++)s+=(+p[i])*(i%2?3:1);return (10-s%10)%10}
@@ -177,6 +215,8 @@ function gs1ok(n){n=String(n||'');return /^\d{13}$/.test(n)&&gs1cd(n)===+n[12]}
 function migrate(){
  if(!D.customers){D.customers=[];[...new Set(D.items.map(i=>i.cust))].forEach((n,ix)=>D.customers.push({code:'C'+String(ix+1).padStart(3,'0'),name:n,gln:'',vat:'',addr:'',pc:'',city:'',country:'',contact:'',email:'',phone:'',active:true}))}
  D.items.forEach(i=>{if(!i.cust||D.customers.some(c=>c.name===i.cust))return;D.customers.push({code:'C'+String(D.customers.length+1).padStart(3,'0'),name:i.cust,gln:'',vat:'',addr:'',pc:'',city:'',country:'',contact:'',email:'',phone:'',active:true})});
+ if(!D.roles)D.roles=['Admin','Supervisor','Operator','Customs'];if(!D.perms)D.perms={};if(!D.permLog)D.permLog=[];
+ const pd=permDefs();D.roles.forEach(r=>{D.perms[r]=D.perms[r]||{};pd.forEach(([k,,,def])=>{if(D.perms[r][k]===undefined)D.perms[r][k]=def.includes(r)})});
  let n=0;D.items.forEach(i=>{if(i.gln)return;let g;do{n++;g=gs1mk('8712000'+String(n).padStart(5,'0'))}while(D.items.some(x=>x.gln===g));i.gln=g})}
 const CF=[['code','Customer code',1],['name','Customer name',1],['gln','Customer GLN',0],['vat','VAT / EORI no.',0],['addr','Address',0],['pc','Postcode',0],['city','City',0],['country','Country',0],['contact','Contact person',0],['email','Email',0],['phone','Phone',0]];
 const custList=()=>D.customers.filter(c=>c.active).map(c=>c.name);
@@ -200,13 +240,13 @@ function validateCust(o,isEdit){const e=CF.filter(f=>f[2]&&!o[f[0]]).map(f=>f[1]
  if(o.gln&&!gs1ok(o.gln))e.push('Customer GLN must be 13 digits with a valid GS1 check digit'+(/^\d{13}$/.test(o.gln)?` (expected last digit ${gs1cd(o.gln)})`:''));
  if(o.gln&&D.customers.some(c=>c.code!==o.code&&c.gln===o.gln))e.push('Customer GLN already used by another customer');
  if(o.email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(o.email))e.push('Invalid email');return e}
-function saveCust(o,isEdit){Object.keys(o).forEach(k=>o[k]=String(o[k]).trim());o.code=o.code.toUpperCase();
+function saveCust(o,isEdit){if(!can('master'))return toast('Your role cannot change customer master data','er');Object.keys(o).forEach(k=>o[k]=String(o[k]).trim());o.code=o.code.toUpperCase();
  const e=validateCust(o,isEdit);if(e.length)return toast('Rejected: '+e.join('; '),'er');
  const ex=custCode(o.code);
  if(ex){const old=ex.name;if(old!==o.name)[D.items,D.lpns,D.asns,D.orders].forEach(a=>a.forEach(x=>{if(x.cust===old)x.cust=o.name}));Object.assign(ex,o);toast('Customer updated','ok')}
  else{D.customers.push(Object.assign({active:true},o));toast(`Customer ${o.code} created`,'ok')}
  save();V.cust()}
-function deactCust(code){const c=custCode(code),n=c.name;
+function deactCust(code){if(!can('master'))return toast('Your role cannot change customer master data','er');const c=custCode(code),n=c.name;
  if(c.active){if(D.items.some(i=>i.cust===n&&i.active))return toast('Cannot deactivate: customer still has active SKUs','er');
   if(D.lpns.some(l=>l.cust===n&&l.status!=='Shipped')||D.asns.some(a=>a.cust===n&&a.status!=='Closed')||D.orders.some(o=>o.cust===n&&o.status!=='Shipped'))return toast('Cannot deactivate: customer has stock or open transactions','er')}
  c.active=!c.active;save();V.cust()}
@@ -234,24 +274,24 @@ V.items=()=>{H('Item / SKU master data','Each SKU belongs to one customer from t
  $('#itF').onsubmit=e=>{e.preventDefault();const o=Object.fromEntries(new FormData(e.target));saveItem(o,true)};
  $('#itUp').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const lines=r.result.trim().split(/\r?\n/);const hd=lines.shift().split(/[,;]/).map(s=>s.trim().replace(/"/g,''));let ok=0,bad=0;
   lines.forEach(L=>{const v=L.split(/[,;]/).map(s=>s.trim().replace(/"/g,''));const o={};hd.forEach((h,i)=>o[h]=v[i]??'');saveItem(o,false)?ok++:bad++});toast(`Upload: ${ok} saved, ${bad} failed`,bad?'er':'ok');V.items()};r.readAsText(f)}}
-function saveItem(o,ui){const err=validateItem(o);if(err.length){D.failed.push({ts:now(),sku:o.sku||'(blank)',err:err.join('; ')});if(ui)toast('Rejected: '+err.join('; '),'er');save();if(ui){V.items();const f=$('#itF');IF.forEach(([k])=>{if(f[k]&&o[k]!=null)f[k].value=o[k]})}return false}
+function saveItem(o,ui){if(!can('master')){if(ui)toast('Your role cannot create or change SKUs','er');return false}const err=validateItem(o);if(err.length){D.failed.push({ts:now(),sku:o.sku||'(blank)',err:err.join('; ')});if(ui)toast('Rejected: '+err.join('; '),'er');save();if(ui){V.items();const f=$('#itF');IF.forEach(([k])=>{if(f[k]&&o[k]!=null)f[k].value=o[k]})}return false}
  ['std','gw','pw','ph','shelf'].forEach(k=>o[k]=o[k]===''?'':+o[k]);const ex=item(o.sku);
  if(ex){const inStock=D.lpns.some(l=>l.sku===o.sku&&l.status!=='Shipped');
-  if(inStock&&role()!=='Admin'){if(ui)toast('Item exists in stock – update requires Admin validation','er');return false}
+  if(inStock&&!can('itemStock')){if(ui)toast('SKU is in stock – your role cannot update stocked SKUs','er');return false}
   if(inStock&&ui&&!confirm('Item is in stock. Admin: confirm update of properties?'))return false;Object.assign(ex,o)}else D.items.push(Object.assign({active:true},o));
  save();if(ui){toast('Item saved','ok');V.items()}return true}
 function editItem(s){const i=item(s);const f=$('#itF');IF.forEach(([k])=>f[k].value=i[k]??'');window.scrollTo(0,0)}
-function deact(s){const i=item(s);if(i.active){if(D.lpns.some(l=>l.sku===s&&l.status!=='Shipped')||D.orders.some(o=>o.status!=='Shipped'&&o.lines.some(x=>x.sku===s))||D.asns.some(a=>a.status!=='Closed'&&a.lines.some(x=>x.sku===s)))return toast('Cannot deactivate: item in stock or in an open transaction','er')}i.active=!i.active;save();V.items()}
+function deact(s){if(!can('master'))return toast('Your role cannot change SKUs','er');const i=item(s);if(i.active){if(D.lpns.some(l=>l.sku===s&&l.status!=='Shipped')||D.orders.some(o=>o.status!=='Shipped'&&o.lines.some(x=>x.sku===s))||D.asns.some(a=>a.status!=='Closed'&&a.lines.some(x=>x.sku===s)))return toast('Cannot deactivate: item in stock or in an open transaction','er')}i.active=!i.active;save();V.items()}
 function tmplItems(){csv('item_master_template',IF.map(f=>f[0]),[['NEW-001',custList()[0]||'Customer X',gs1mk('871299999999'),'Sample item','Chilled','5700000000001','CT','80','EURO','CHEP','10','850','1.6','B','Non organic','30','0406']])}
 
 /* ================= LOCATIONS ================= */
 V.locs=()=>{const ls=D.locs;H('Locations','Location properties (zone/temperature, organic, max height, max weight). Admin can change properties (BRD 7.4).',
  `<div class="card"><h3>Storage map</h3>${['Frozen','Chilled','Pharma'].map(z=>`<h4 style="margin:8px 0 4px">${z}</h4><div class="grid-loc">${ls.filter(l=>l.zone===z).map(l=>{const p=D.lpns.filter(x=>x.loc===l.id&&x.status!=='Shipped');return `<div class="cell ${l.blocked?'blk':p.length?'occ':''}" title="${l.organic?'Organic zone':''}"><b>${l.id}</b>${l.organic?' 🌿':''}<br>${p.map(x=>x.sku).join(',')||'empty'}</div>`}).join('')}</div>`).join('')}</div>
- <div class="card"><h3>Location list</h3>${tbl(['Location','Zone','Type','Bay','Organic','Max H (m)','Max W (kg)','Blocked','Occupied',''],ls.map(l=>`<tr><td>${l.id}</td><td>${l.zone}</td><td>${l.type}</td><td>${l.bay}</td><td>${l.organic?'Yes':'No'}</td><td>${l.maxH}</td><td>${l.maxW}</td><td>${l.blocked?badge('Blocked','er'):''}</td><td>${D.lpns.filter(x=>x.loc===l.id&&x.status!=='Shipped').length}</td><td>${l.type==='Storage'?`<button class="sm s" onclick="editLoc('${l.id}')">Edit</button>${role()==='Admin'?`<button class="sm ${l.blocked?'g':'d'}" onclick="toggleLocBlock('${l.id}',${!l.blocked})">${l.blocked?'Unblock':'Block'}</button>`:''}`:''}</td></tr>`))}</div>`)};
-function editLoc(id){if(role()!=='Admin')return toast('Only Admin can change location properties','er');const l=loc(id);
+ <div class="card"><h3>Location list</h3>${tbl(['Location','Zone','Type','Bay','Organic','Max H (m)','Max W (kg)','Blocked','Occupied',''],ls.map(l=>`<tr><td>${l.id}</td><td>${l.zone}</td><td>${l.type}</td><td>${l.bay}</td><td>${l.organic?'Yes':'No'}</td><td>${l.maxH}</td><td>${l.maxW}</td><td>${l.blocked?badge('Blocked','er'):''}</td><td>${D.lpns.filter(x=>x.loc===l.id&&x.status!=='Shipped').length}</td><td>${l.type==='Storage'?`<button class="sm s" onclick="editLoc('${l.id}')">Edit</button>${can('loc')?`<button class="sm ${l.blocked?'g':'d'}" onclick="toggleLocBlock('${l.id}',${!l.blocked})">${l.blocked?'Unblock':'Block'}</button>`:''}`:''}</td></tr>`))}</div>`)};
+function editLoc(id){if(!can('loc'))return toast('Your role cannot change location properties','er');const l=loc(id);
  modal(`<h3>Edit ${id}</h3><div class="fg"><div><label>Zone</label><select id="lz">${['Frozen','Chilled','Pharma'].map(z=>`<option ${z===l.zone?'selected':''}>${z}</option>`).join('')}</select></div><div><label>Organic</label><select id="lo"><option value="0">No</option><option value="1" ${l.organic?'selected':''}>Yes</option></select></div><div><label>Max height (m)</label><input id="lh" type="number" step="0.1" value="${l.maxH}"></div><div><label>Max weight (kg)</label><input id="lw" type="number" value="${l.maxW}"></div><div><label>Blocked</label><select id="lb"><option value="0">No</option><option value="1" ${l.blocked?'selected':''}>Yes</option></select></div></div><button onclick="saveLoc('${id}')">Save</button>`)}
 function saveLoc(id){const l=loc(id);l.zone=$('#lz').value;l.organic=$('#lo').value==='1';l.maxH=+$('#lh').value||l.maxH;l.maxW=+$('#lw').value||l.maxW;l.blocked=$('#lb').value==='1';closeM();toast('Location updated','ok');V.locs()}
-function toggleLocBlock(id,blocked){if(role()!=='Admin')return toast('Only Admin can block or unblock locations','er');const l=loc(id);if(!l||l.type!=='Storage')return toast('Storage location not found','er');l.blocked=!!blocked;save();toast(id+(l.blocked?' blocked':' unblocked'),'ok');V.locs()}
+function toggleLocBlock(id,blocked){if(!can('loc'))return toast('Your role cannot block or unblock locations','er');const l=loc(id);if(!l||l.type!=='Storage')return toast('Storage location not found','er');l.blocked=!!blocked;save();toast(id+(l.blocked?' blocked':' unblocked'),'ok');V.locs()}
 
 /* ================= ASN ================= */
 V.asn=()=>{H('ASN management','Create/view ASNs (item, case or pallet level), MRN & unloading approval for bonded goods, dock assignment, receiving list, label printing and ASN closure.',
@@ -280,15 +320,15 @@ function asnDetail(no){const a=asn(no);const bonded=a.lines.some(l=>l.customs===
  ${bonded?`<div class="msg ${a.approval?'ok':'er'}">Bonded goods – unloading approval: <b>${a.approval?'APPROVED':'NOT AVAILABLE – receiving blocked'}</b></div>`:''}
  <h4>Lines (expected vs real-time received)</h4>${tbl(['Ln','PO','SKU','Expected','Received','Damaged','Lot','Expiry','Customs','MRN (18 chars)','VAS'],a.lines.map(l=>`<tr><td>${l.ln}</td><td>${l.po}</td><td>${l.sku}</td><td>${l.qty}</td><td><b>${l.recv}</b></td><td>${l.dmg||0}</td><td>${l.lot}</td><td>${l.exp}</td><td>${l.customs}</td><td>${l.customs==='Bonded'?`<input class="mrn" data-ln="${l.ln}" value="${l.mrn}" maxlength="18" style="width:170px" ${a.status==='Closed'?'disabled':''}>`:'-'}</td><td><input class="lvas" data-ln="${l.ln}" value="${esc(l.vas)}" style="width:120px"></td></tr>`))}
  ${a.checklist?`<div class="msg ok">Checklist: equipment temp ${a.checklist.temp}°C · seal ${a.checklist.sealOk?'validated':'MISMATCH'} · ${a.checklist.answers.filter(x=>x).length}/${a.checklist.answers.length} OK · signed by ${esc(a.checklist.sign)}</div>`:''}
- <div style="margin-top:10px"><button onclick="saveAsnHdr('${no}')">Save dock / MRN / VAS</button>${bonded&&role()!=='Operator'?`<button class="s" onclick="bulkMrn('${no}')">Apply MRN to all bonded lines</button><button class="${a.approval?'d':'g'}" onclick="toggleAppr('${no}')">${a.approval?'Revoke':'Grant'} unloading approval</button>`:''}
+ <div style="margin-top:10px"><button onclick="saveAsnHdr('${no}')">Save dock / MRN / VAS</button>${bonded&&can('mrn')?`<button class="s" onclick="bulkMrn('${no}')">Apply MRN to all bonded lines</button><button class="${a.approval?'d':'g'}" onclick="toggleAppr('${no}')">${a.approval?'Revoke':'Grant'} unloading approval</button>`:''}
  <button class="s" onclick="recvList('${no}')">Print receiving list</button><button class="s" onclick="labels('${no}')">Print LPN labels</button>
  ${a.status==='Receiving'||a.status==='Docked'?`<button class="s" onclick="unloadDone('${no}')">Unloading complete</button>`:''}
  ${a.status!=='Closed'&&a.lines.some(l=>l.recv>0)?`<button class="g" onclick="closeAsn('${no}')">Close ASN</button>`:''}${a.status==='Closed'?`<button class="s" onclick="receiptConf('${no}')">Receipt confirmation</button>`:''}</div>
  ${locked?'<p class="muted">Receiving started – header/line contents are locked (only dock, MRN and VAS remain editable).</p>':''}`)}
-function saveAsnHdr(no){const a=asn(no);a.dock=$('#adk').value;let bad='';document.querySelectorAll('.mrn').forEach(i=>{const v=i.value.trim().toUpperCase();if(v&&!/^[A-Z0-9]{18}$/.test(v))bad='MRN must be 18 alphanumeric characters';else if(role()==='Operator'&&v!==a.lines.find(l=>l.ln==i.dataset.ln).mrn)bad='Operators cannot change customs data';else a.lines.find(l=>l.ln==i.dataset.ln).mrn=v});
+function saveAsnHdr(no){const a=asn(no);a.dock=$('#adk').value;let bad='';document.querySelectorAll('.mrn').forEach(i=>{const v=i.value.trim().toUpperCase();if(v&&!/^[A-Z0-9]{18}$/.test(v))bad='MRN must be 18 alphanumeric characters';else if(!can('mrn')&&v!==a.lines.find(l=>l.ln==i.dataset.ln).mrn)bad='Your role cannot change customs data';else a.lines.find(l=>l.ln==i.dataset.ln).mrn=v});
  document.querySelectorAll('.lvas').forEach(i=>a.lines.find(l=>l.ln==i.dataset.ln).vas=i.value);if(bad)return toast(bad,'er');if(a.dock&&a.status==='Created')a.status='Docked';save();toast('Saved','ok');asnDetail(no)}
-function bulkMrn(no){const m=prompt('MRN (18 alphanumeric) for all bonded lines:');if(!m)return;if(!/^[A-Z0-9]{18}$/i.test(m))return toast('Invalid MRN','er');asn(no).lines.filter(l=>l.customs==='Bonded').forEach(l=>l.mrn=m.toUpperCase());save();asnDetail(no)}
-function toggleAppr(no){const a=asn(no);if(!a.approval&&a.lines.some(l=>l.customs==='Bonded'&&!l.mrn))return toast('All bonded lines need an MRN before approval','er');a.approval=!a.approval;save();asnDetail(no)}
+function bulkMrn(no){if(!can('mrn'))return toast('Your role cannot enter MRNs','er');const m=prompt('MRN (18 alphanumeric) for all bonded lines:');if(!m)return;if(!/^[A-Z0-9]{18}$/i.test(m))return toast('Invalid MRN','er');asn(no).lines.filter(l=>l.customs==='Bonded').forEach(l=>l.mrn=m.toUpperCase());save();asnDetail(no)}
+function toggleAppr(no){if(!can('mrn'))return toast('Your role cannot grant unloading approval','er');const a=asn(no);if(!a.approval&&a.lines.some(l=>l.customs==='Bonded'&&!l.mrn))return toast('All bonded lines need an MRN before approval','er');a.approval=!a.approval;save();asnDetail(no)}
 function unloadDone(no){const a=asn(no);a.unloaded=a.unloaded||now();a.status='Unloaded';save();toast('Unloading complete registered '+fmt(a.unloaded),'ok');asnDetail(no)}
 function recvList(no){const a=asn(no);const w=window.open('','_blank');w.document.write(`<html><body style="font-family:Arial;padding:20px"><h2>Receiving list ${a.no}</h2><p><b>Customer:</b> ${a.cust} · <b>Equipment:</b> ${a.equip} · <b>Category:</b> ${a.cat} · <b>Dock:</b> ${a.dock||'-'} · <b>Printed:</b> ${new Date().toLocaleString()}</p><p><b>VAS / instructions:</b> ${a.vas||'-'} · <b>Temperature checks:</b> ${D.classes[a.cat].tmin} to ${D.classes[a.cat].tmax} °C</p><table border="1" cellpadding="5" style="border-collapse:collapse;width:100%"><tr><th>Ln</th><th>PO</th><th>SKU</th><th>Description</th><th>Qty</th><th>Exp. pallets (TI-HI)</th><th>Lot</th><th>Expiry</th><th>Customs</th><th>Remarks</th></tr>${a.lines.map(l=>`<tr><td>${l.ln}</td><td>${l.po}</td><td>${l.sku}</td><td>${item(l.sku).desc}</td><td>${l.qty}</td><td>${Math.ceil(l.qty/item(l.sku).std)}</td><td>${l.lot}</td><td>${l.exp}</td><td>${l.customs}</td><td style="width:150px"></td></tr>`).join('')}</table><script>print()<\/script></body></html>`)}
 function labels(no){const a=asn(no);const w=window.open('','_blank');let h='';a.lines.forEach(l=>{const n=Math.ceil(l.qty/item(l.sku).std);for(let i=0;i<n;i++)h+=`<div style="border:2px solid #000;width:360px;padding:10px;margin:8px;display:inline-block"><b>${a.cust}</b><br>SKU ${l.sku} – ${item(l.sku).desc}<br>Qty ${Math.min(item(l.sku).std,l.qty-i*item(l.sku).std)} · Lot ${l.lot} · BB ${l.exp}<br>ASN ${a.no} / Ln ${l.ln}<div style="font-family:monospace;font-size:22px;letter-spacing:3px;margin-top:6px">||| ${a.no}-${l.ln}-${i+1} |||</div></div>`});w.document.write(`<html><body style="font-family:Arial">${h}<script>print()<\/script></body></html>`)}
@@ -461,12 +501,12 @@ V.inv=()=>{H('Inventory','Stock on hand per LPN. Bulk attribute change with mand
   $('#il').innerHTML=tbl(['<input type="checkbox" id="iall" style="width:auto">','LPN','SKU','Customer','Qty','Lot','Expiry','Location','Status','Inspection','Customs','Wt','Age (d)',''],rows.map(p=>`<tr><td><input type="checkbox" class="isel" value="${p.id}" style="width:auto"></td><td>${p.id}</td><td>${p.sku}</td><td>${esc(p.cust)}</td><td>${p.qty}</td><td>${esc(p.lot)}</td><td style="${p.exp&&p.exp<today()?'color:red;font-weight:600':''}">${p.exp}</td><td>${p.loc}</td><td>${stB(p.status)}</td><td>${p.insp?stB(p.insp):''}${p.damage?badge(p.damage,'er'):''}</td><td>${p.customs==='Bonded'?badge('Bonded '+(p.mrn?'':'no MRN'),'in'):''}</td><td>${p.weight}</td><td>${Math.floor((Date.now()-new Date(p.created))/864e5)}</td><td><button class="sm s" onclick="trace('${p.id}')">Trace</button>${p.insp==='Hold'?`<button class="sm g" onclick="releaseHold('${p.id}')">Release hold</button>`:''}</td></tr>`));
   $('#iall')&&($('#iall').onchange=e=>document.querySelectorAll('.isel').forEach(c=>c.checked=e.target.checked))};
  $('#iq').oninput=f;$('#ist').onchange=f;f()};
-function bulkAdj(){const s=[...document.querySelectorAll('.isel:checked')].map(x=>x.value);if(!s.length)return toast('Select LPN(s)','er');if(role()==='Operator')return toast('Operators cannot adjust inventory','er');
+function bulkAdj(){const s=[...document.querySelectorAll('.isel:checked')].map(x=>x.value);if(!s.length)return toast('Select LPN(s)','er');if(!can('invAdj'))return toast('Your role cannot adjust inventory','er');
  modal(`<h3>Change attributes – ${s.length} LPN(s)</h3><p class="muted">${s.join(', ')}</p><div class="fg"><div><label>Inspection status</label><select id="ai"><option value="-">(no change)</option><option value="">Free / none</option><option>Hold</option><option>Released</option><option>Rejected</option><option>Quarantine</option></select></div><div><label>Quarantine release after (hrs)</label><input id="aqh" type="number" value="${D.cfg.quarantineHrs}"></div>
  <div><label>Lot</label><input id="al"></div><div><label>Expiry</label><input id="ae" type="date"></div><div><label>Qty (single LPN)</label><input id="aqt" type="number"></div><div><label>Quality score</label><input id="aqs"></div><div><label>Customs status</label><select id="acs"><option value="-">(no change)</option><option>Bonded</option><option>Non-Bonded</option></select></div><div><label>Damage code</label><select id="ad"><option value="-">(no change)</option><option value="">Clear</option>${D.qcodes.map(q=>`<option>${q}</option>`).join('')}</select></div>
  <div><label class="req">Reason code</label><select id="ar"><option value="">—</option>${D.reasons.map(r=>`<option>${r}</option>`).join('')}</select></div></div><button onclick="doAdj(${JSON.stringify(s).replace(/"/g,"'")})">Apply</button>`)}
-function doAdj(s){const r=$('#ar').value;if(!r)return toast('Reason code mandatory','er');const cs=$('#acs').value;if(cs!=='-'&&!['Admin','Customs'].includes(role()))return toast('Only Customs/Admin may change customs status','er');
- if(s.some(id=>lpn(id).customs==='Bonded')&&$('#aqt').value&&!['Admin','Customs'].includes(role()))return toast('Bonded stock: qty change requires Customs protocol/role','er');
+function doAdj(s){const r=$('#ar').value;if(!r)return toast('Reason code mandatory','er');const cs=$('#acs').value;if(cs!=='-'&&!can('customs'))return toast('Your role cannot change customs status','er');
+ if(s.some(id=>lpn(id).customs==='Bonded')&&$('#aqt').value&&!can('customs'))return toast('Bonded stock: qty change requires the customs permission','er');
  s.forEach(id=>{const p=lpn(id);const ch=[];const set=(k,v,l)=>{if(v!==undefined&&v!=='-'&&v!==null&&String(v)!==''||(l&&v==='')){if(String(p[k])!==String(v)){ch.push(`${k}: ${p[k]||'∅'}→${v||'∅'}`);p[k]=v}}};
   const i=$('#ai').value;if(i!=='-'){set('insp',i,true);if(i==='Quarantine')p.qUntil=new Date(Date.now()+(+$('#aqh').value||0)*36e5).toISOString()}
   set('lot',$('#al').value);set('exp',$('#ae').value);set('quality',$('#aqs').value);if(cs!=='-')set('customs',cs);const d=$('#ad').value;if(d!=='-')set('damage',d,true);
@@ -476,7 +516,7 @@ function exportInv(){csv('inventory_report',['LPN','SKU','Customer','Qty','Lot',
 function trace(id){const p=lpn(id);const fam=D.lpns.filter(x=>x.parent===id||x.id===p.parent).map(x=>x.id);const h=D.hist.filter(x=>x.lpn===id||fam.includes(x.lpn));
  modal(`<h3>Traceability – ${id}</h3><p>${p.sku} · ${esc(item(p.sku).desc)} · lot ${esc(p.lot)} · ASN ${p.asn}${p.parent?' · split from '+p.parent:''}${fam.length?' · related: '+fam.join(', '):''}</p>`+tbl(['Time','LPN','Event','Detail','User'],h.map(x=>`<tr><td>${fmt(x.ts)}</td><td>${x.lpn}</td><td>${x.action}</td><td>${esc(x.detail)}</td><td>${x.user}</td></tr>`)))}
 
-function releaseHold(id){if(role()==='Operator')return toast('Operators cannot adjust inventory','er');const p=lpn(id);if(!p||p.insp!=='Hold')return toast('LPN is not on Hold','er');modal(`<h3>Release hold – ${id}</h3><label class="req">Reason code</label><select id="hr"><option value="">—</option>${D.reasons.map(r=>`<option>${r}</option>`).join('')}</select><button class="g" onclick="confirmHoldRelease('${id}')">Release hold</button>`)}
+function releaseHold(id){if(!can('invAdj'))return toast('Your role cannot adjust inventory','er');const p=lpn(id);if(!p||p.insp!=='Hold')return toast('LPN is not on Hold','er');modal(`<h3>Release hold – ${id}</h3><label class="req">Reason code</label><select id="hr"><option value="">—</option>${D.reasons.map(r=>`<option>${r}</option>`).join('')}</select><button class="g" onclick="confirmHoldRelease('${id}')">Release hold</button>`)}
 function confirmHoldRelease(id){const p=lpn(id),r=$('#hr').value;if(!r)return toast('Reason code mandatory','er');if(!p||p.insp!=='Hold')return toast('LPN is not on Hold','er');p.insp='';log(id,'HOLD RELEASED',`Inspection Hold removed – reason: ${r}`);D.adj.push({ts:now(),lpn:id,ch:'insp: Hold→∅',reason:r,user:role()});save();closeM();toast(id+' hold removed','ok');V.inv()}
 
 /* ================= INTERNAL MOVE ================= */
@@ -500,8 +540,8 @@ function doCC(id){const c=D.counts.find(x=>x.id===id);const second=c.lines.some(
 function saveCC(id,second){const c=D.counts.find(x=>x.id===id);if(!second){let miss=false;document.querySelectorAll('.cc1').forEach(i=>{if(i.value==='')miss=true;c.lines.find(l=>l.loc===i.dataset.l).c1=+i.value});if(miss)return toast('Enter all counts (0 if empty)','er');
   const v=c.lines.filter(l=>l.c1!==l.exp);if(!v.length){c.status='Closed';toast('No variances – count closed','ok')}else{c.status='Recount';toast(v.length+' variance(s) – second count required','er')}}
  else{let block=false;document.querySelectorAll('.cc2').forEach(i=>{const l=c.lines.find(x=>x.loc===i.dataset.l);l.c2=i.value===''?l.c1:+i.value});
-  c.lines.filter(l=>l.c1!==l.exp).forEach(l=>{const p=lpn(l.lpn);if(p&&p.customs==='Bonded'&&!['Admin','Customs'].includes(role())){block=true;return}if(p&&l.c2!==l.exp){if(l.c2===0){log(p.id,'CC WRITE-OFF',`${l.loc}: ${p.qty} → 0`);p.status='Shipped';p.loc='ADJ-OUT'}else{log(p.id,'CC ADJUSTMENT',`${l.loc}: ${p.qty} → ${l.c2}`);p.qty=l.c2}D.adj.push({ts:now(),lpn:p.id,ch:`qty ${l.exp}→${l.c2}`,reason:'Cycle count variance',user:role()})}});
-  if(block)return toast('Bonded stock variance – Customs/Admin role required','er');c.status='Closed';toast('Variances corrected','ok')}
+  c.lines.filter(l=>l.c1!==l.exp).forEach(l=>{const p=lpn(l.lpn);if(p&&p.customs==='Bonded'&&!can('customs')){block=true;return}if(p&&l.c2!==l.exp){if(l.c2===0){log(p.id,'CC WRITE-OFF',`${l.loc}: ${p.qty} → 0`);p.status='Shipped';p.loc='ADJ-OUT'}else{log(p.id,'CC ADJUSTMENT',`${l.loc}: ${p.qty} → ${l.c2}`);p.qty=l.c2}D.adj.push({ts:now(),lpn:p.id,ch:`qty ${l.exp}→${l.c2}`,reason:'Cycle count variance',user:role()})}});
+  if(block)return toast('Bonded stock variance – customs permission required','er');c.status='Closed';toast('Variances corrected','ok')}
  save();closeM();V.cc()}
 
 /* ================= REPORTS ================= */
@@ -534,12 +574,12 @@ function addVas(){const r=$('#vr').value.trim().toUpperCase();const c=asn(r)?.cu
  D.vasReg.push({ts:now(),ref:r,cust:c,svc:$('#vs').value,q,u:$('#vu').value,user:role(),rem:$('#vre').value});if(lpn(r))log(r,'VAS',$('#vs').value);save();V.vas()}
 
 /* ================= SETTINGS ================= */
-V.settings=()=>{const adm=role()==='Admin';H('Settings & user rights','Item-class temperature ranges and dwell-time limits, receiving tolerance, bay load. Editing restricted to Admin.',
+V.settings=()=>{const adm=can('settings');H('Settings & user rights','Item-class temperature ranges, dwell-time limits, receiving tolerance and bay load, plus the role permission matrix. Admin can edit both.',
  `<div class="card"><h3>Item classes</h3>${tbl(['Class','Min °C','Max °C','Inbound dwell limit (min)','Outbound dwell limit (min)','Orange tolerance (min)'],Object.entries(D.classes).map(([k,c])=>`<tr><td>${k}</td>${['tmin','tmax','dwellIn','dwellOut','warn'].map(f=>`<td><input type="number" data-c="${k}" data-f="${f}" class="cfgc" value="${c[f]}" ${adm?'':'disabled'} style="width:90px"></td>`).join('')}</tr>`))}
  <div class="fg" style="margin-top:10px"><div><label>Over-receipt tolerance %</label><input id="ctol" type="number" value="${D.cfg.overTol}" ${adm?'':'disabled'}></div><div><label>Max bay load (kg)</label><input id="cbay" type="number" value="${D.cfg.bayMax}" ${adm?'':'disabled'}></div><div><label>Default quarantine (hrs)</label><input id="cq" type="number" value="${D.cfg.quarantineHrs}" ${adm?'':'disabled'}></div></div>
  <button onclick="saveCfg()" ${adm?'':'disabled'}>Save settings</button></div>
- <div class="card"><h3>Role permissions (prototype)</h3>${tbl(['Function','Admin','Supervisor','Operator','Customs'],[['Item master update of stocked items','✔','','',''],['Location property change','✔','','',''],['MRN / unloading approval','✔','✔','','✔'],['Inventory attribute change','✔','✔','','✔'],['Customs status / bonded qty change','✔','','','✔'],['Settings','✔','','',''],['RDT execution (receive, put-away, pick, load, move)','✔','✔','✔','']].map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`))}</div>`)};
-function saveCfg(){document.querySelectorAll('.cfgc').forEach(i=>{const v=+i.value;if(!isNaN(v))D.classes[i.dataset.c][i.dataset.f]=v});D.cfg.overTol=Math.max(0,+$('#ctol').value||0);D.cfg.bayMax=Math.max(1,+$('#cbay').value||4200);D.cfg.quarantineHrs=Math.max(0,+$('#cq').value||0);save();toast('Settings saved','ok')}
+ ${permCard()}`)};
+function saveCfg(){if(!can('settings'))return toast('Your role cannot change settings','er');document.querySelectorAll('.cfgc').forEach(i=>{const v=+i.value;if(!isNaN(v))D.classes[i.dataset.c][i.dataset.f]=v});D.cfg.overTol=Math.max(0,+$('#ctol').value||0);D.cfg.bayMax=Math.max(1,+$('#cbay').value||4200);D.cfg.quarantineHrs=Math.max(0,+$('#cq').value||0);save();toast('Settings saved','ok')}
 
 go('dash');setInterval(()=>{if(cur==='dwell'||cur==='dash')(V[cur])()},60000);
 </script></body></html>
